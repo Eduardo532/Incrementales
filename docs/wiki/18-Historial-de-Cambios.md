@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ---
 
+## [0.2.1] — 2026-12-31 (Rediseño visual brutalista de Infinite Foundry)
+
+### Cambiado
+- **Key art editorial real (solo Game 01):** generadas e integradas en WebP la portada del HUB `infinite-foundry-cover.webp` (`1280×800`, `95.7 KB`) y el fondo de cámara de forja `forge-hearth-bg.webp` (`1200×420`, `46.1 KB`). Juegos `02`–`10` sin cambios.
+- **Iconografía propia (`src/games/infinite-foundry/assets/FoundryIcons.tsx`):** glifos SVG biselados a medida para los 18 recursos, 27 máquinas y 17 controles; **0** dependencias de `lucide-react` en `src/games/infinite-foundry/`.
+- **UI brutalista industrial (`theme.css` + 8 componentes):** puente de telemetría con manómetro semicircular analógico `°C` de aguja viva, vúmetro LED de 12 segmentos `RED MW`, visor vertical de escoria, prensa hidráulica animada (compatible con `prefers-reduced-motion`), plano esquemático interactivo SVG con conductos animados (`StageFlowSchematic`), placas metálicas remachadas, tolvas segmentadas, árbol de circuito I+D con trazas y doctrinas excluyentes, y anillo orbital Helios de 5 fases.
+- **Figma (`BcNJddqg1fwdlEUJwzrCqZ`):** añadidos frames `Infinite Foundry — Desktop v2 (Brutalist)` (`5:46`) y `Mobile v2 (Brutalist)` (`5:328`).
+- **Documentación:** alineado aviso de sincronización en `docs/wiki/Home.md`.
+
+### Verificado
+- `0` coincidencias de `lucide-react` en `src/games/infinite-foundry/`.
+- `typecheck` OK · `lint` OK · `format:check` OK · **Vitest 9/9 (32/32)** · **Playwright 12/12 (6 viewports)**.
+- Bundle Pages: HUB inicial **`146.51 KB` JS gz** (`7.94 KB` CSS gz); lazy `infinite-foundry` **`38.68 KB` JS gz** (`1.70 KB` CSS gz) y `bignum-vendor` **`12.85 KB` JS gz**.
+- Capturas reales de producción revisadas en desktop `1440` y móvil `390` (corregida truncación de nombres en `StageFlowSchematic` y salto de línea en botón `Prensar Hierro`).
+
 ## [0.2.0] — 2026-12-31 (Fase 4: Infinite Foundry v1.0.0, Figma y GitHub Pages)
 
 ### Añadido

@@ -2,7 +2,7 @@
 
 Bienvenido a la documentación central del ecosistema **Incrementales — Game Vault**, una plataforma web modular diseñada para albergar 10 videojuegos independientes (incrementales, roguelite, organización, logística, construcción y estrategia), cada uno con identidad propia y un mínimo obligatorio de **30 horas reales de juego activo**.
 
-> **Aviso de estado:** Esta documentación fue preparada localmente en `docs/wiki/` durante la **Fase 0**. La GitHub Wiki remota (`Eduardo532/Incrementales.wiki.git`) aún conserva solo su página inicial por defecto (`0fbf9cc`) y se actualizará únicamente cuando el propietario autorice su publicación.
+> **Sincronización:** Esta Wiki está sincronizada con `docs/wiki/` en la rama `main` de `Eduardo532/Incrementales`. App web en vivo: [https://eduardo532.github.io/Incrementales/](https://eduardo532.github.io/Incrementales/).
 
 ---
 
@@ -44,7 +44,7 @@ Bienvenido a la documentación central del ecosistema **Incrementales — Game V
 
 ## Los 10 Documentos de Diseño Preliminares (GDD)
 
-Todos los títulos se encuentran actualmente en estado **`Planificado`** (sin implementar):
+Estado actual: **`01 Infinite Foundry`** `Disponible · v1.0.0` · **`02`–`10`** en estado **`Planificado`**:
 
 1. [GDD-01 — Infinite Foundry](./gdd/GDD-01-Infinite-Foundry.md) *(36 h activas)*
 2. [GDD-02 — Void Corporation](./gdd/GDD-02-Void-Corporation.md) *(35 h activas)*

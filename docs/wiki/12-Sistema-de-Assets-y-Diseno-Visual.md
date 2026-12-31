@@ -15,8 +15,9 @@ Conforme a la Sección 8.4 del Prompt Maestro:
 - **Archivo real #2 creado en `EDUARDO IGNACIO GOMEZ HAZELDINE's team`:** [Game 01 — Infinite Foundry](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) (`fileKey: BcNJddqg1fwdlEUJwzrCqZ`).
   - Página `00 · Forge Foundations`: colección de variables `Foundry Theme` y estilos tipográficos `Barlow Condensed Bold`, `Inter` y `JetBrains Mono`.
   - Página `01 · Forge Components`: componentes reutilizables `TelemetryGauge` y `MachineNodeCard`.
-  - Página `02 · Foundry Desktop (1440)` y `03 · Foundry Mobile (390)`: vistas de planta y telemetría validadas visualmente (ajuste de columna de recursos a `300 px` verificado con captura post-corrección).
-- Los videojuegos `02`–`10` aún no tienen archivos individuales en Figma; se crearán únicamente cuando se autorice cada título en Fase 5.
+  - Página `02 · Foundry Desktop (1440)` y `03 · Foundry Mobile (390)`: incluye versiones `v2 (Brutalist)` (`5:46` y `5:328`) reflejando manómetro analógico `°C`, vúmetro LED `MW`, visor de escoria, prensa hidráulica, esquema conectado de conductos y circuito I+D.
+  - Assets WebP reales generados **solo para Game 01**: `src/hub/assets/covers/infinite-foundry-cover.webp` (`1280×800`, `95.7 KB`) y `src/games/infinite-foundry/assets/forge-hearth-bg.webp` (`1200×420`, `46.1 KB`), más iconografía SVG biselada propia en `src/games/infinite-foundry/assets/FoundryIcons.tsx` (`0` imports de `lucide-react` dentro del juego).
+- Los videojuegos `02`–`10` aún no tienen archivos individuales en Figma ni ilustraciones WebP; conservan sus portadas SVG temporales hasta autorizar cada título en Fase 5.
 
 ---
 
