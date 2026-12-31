@@ -1,70 +1,22 @@
+import infiniteFoundryCover from './infinite-foundry-cover.webp';
+
 /**
- * 10 ilustraciones editoriales SVG 16:10 a medida para el catálogo del HUB,
- * respetando la paleta hexadecimal y motivos arquitectónicos/temáticos de cada GDD.
+ * Portadas 16:10 para el catálogo del HUB:
+ * - Game 01 (`infinite-foundry`): key art editorial ilustrado real en WebP.
+ * - Games 02–10: ilustraciones SVG temporales (se reemplazarán al autorizar cada título).
  */
 export function GameCoverArt({ gameId, className = '' }: { gameId: string; className?: string }) {
   switch (gameId) {
     case 'infinite-foundry':
       return (
-        <svg
-          viewBox="0 0 640 400"
+        <img
+          src={infiniteFoundryCover}
+          alt="Arte conceptual de Infinite Foundry"
+          width={1280}
+          height={800}
+          decoding="async"
           className={className}
-          role="img"
-          aria-label="Arte conceptual de Infinite Foundry"
-        >
-          <defs>
-            <linearGradient id="if-bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#14161A" />
-              <stop offset="65%" stopColor="#261914" />
-              <stop offset="100%" stopColor="#5C2810" />
-            </linearGradient>
-            <radialGradient id="if-glow" cx="72%" cy="42%" r="48%">
-              <stop offset="0%" stopColor="#FF6B1A" stopOpacity="0.65" />
-              <stop offset="100%" stopColor="#FF6B1A" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect width="640" height="400" fill="url(#if-bg)" />
-          <rect width="640" height="400" fill="url(#if-glow)" />
-          <circle
-            cx="465"
-            cy="175"
-            r="118"
-            stroke="#38BDF8"
-            strokeOpacity="0.35"
-            strokeWidth="2.5"
-            strokeDasharray="10 10"
-            fill="none"
-          />
-          <circle
-            cx="465"
-            cy="175"
-            r="78"
-            stroke="#FF6B1A"
-            strokeWidth="5"
-            fill="#1F242C"
-            fillOpacity="0.7"
-          />
-          <circle cx="465" cy="175" r="34" fill="#FF6B1A" fillOpacity="0.9" />
-          <g fill="#1F242C" stroke="#FF6B1A" strokeOpacity="0.45" strokeWidth="2">
-            <rect x="64" y="230" width="54" height="170" />
-            <rect x="130" y="180" width="66" height="220" stroke="#38BDF8" strokeOpacity="0.5" />
-            <rect x="210" y="255" width="84" height="145" />
-            <rect x="308" y="210" width="44" height="190" stroke="#E8A849" strokeOpacity="0.45" />
-          </g>
-          <path
-            d="M0 320 L140 265 L250 288 L370 215 L465 175 L640 120"
-            stroke="#FF6B1A"
-            strokeWidth="3.5"
-            fill="none"
-          />
-          <path
-            d="M0 348 L190 302 L320 318 L465 250 L640 210"
-            stroke="#38BDF8"
-            strokeOpacity="0.65"
-            strokeWidth="2"
-            fill="none"
-          />
-        </svg>
+        />
       );
     case 'void-corporation':
       return (
