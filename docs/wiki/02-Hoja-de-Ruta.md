@@ -12,10 +12,10 @@ flowchart LR
     F0["Fase 0: Auditoría (Completa)"] --> F1["Fase 1: Infraestructura (Completa)"]
     F1 --> F2["Fase 2: HUB + Figma (Completa)"]
     F1 --> F3["Fase 3: Core Compartido (Completa)"]
-    F2 --> F4["Fase 4: Primer Videojuego (Por autorizar)"]
+    F2 --> F4["Fase 4: Infinite Foundry v1.0 (Completa)"]
     F3 --> F4
-    F4 --> F5["Fase 5: Expansión progresiva (XL × N)"]
-    F5 --> F6["Fase 6: Consolidación y Despliegue (L)"]
+    F4 --> F5["Fase 5: Expansión progresiva (Por autorizar)"]
+    F5 --> F6["Fase 6: Consolidación y Despliegue (Pages activo)"]
 ```
 
 *(Nota: Fases 2 y 3 dependen ambas de Fase 1; pueden ejecutarse secuencialmente empezando por el HUB como marca la Sección 10, o intercalar `src/shared` con la UI del HUB.)*
@@ -86,19 +86,19 @@ flowchart LR
 
 ---
 
-## Fase 4 — Primer Videojuego (Título por autorizar)
+## Fase 4 — Primer Videojuego (`01 — Infinite Foundry v1.0.0`)
 
 | Atributo | Detalle |
 | :--- | :--- |
-| **Estado** | Bloqueada hasta autorización expresa del propietario |
+| **Estado** | **Completada** (playtest humano ≥30 h pendiente; validación analítica y E2E en verde; despliegue automático en GitHub Pages configurado) |
 | **Prioridad** | Alta |
 | **Estimación de esfuerzo** | **XL** (8–14 sesiones por juego, dada la profundidad real ≥30 h) |
-| **Dependencias** | Fases 2 y 3 completadas + selección explícita de qué título construir |
-| **Objetivos** | Validar de extremo a extremo la plataforma, el Core y el estándar de 30 h reales con el primer título completo. *(Sugerencia preliminar: `Infinite Foundry` o `Perfect Arrangement` permiten validar bien el Core incremental o espacial, aunque la elección corresponde al propietario.)* |
-| **Tareas** | Seguir estrictamente los 11 pasos de la Sección 14 ([`16-Guia-para-Incorporar-Nuevos-Videojuegos.md`](./16-Guia-para-Incorporar-Nuevos-Videojuegos.md)), incluyendo diseño Figma real, implementación vertical slice -> contenido completo, simulaciones de balance y validación de duración ≥30 h. |
-| **Entregables** | Primer juego en estado `Disponible`, suite unitaria/E2E/persistencia/aislamiento, reporte de validación de duración, GDD actualizado y Wiki sincronizada. |
-| **Criterios de aceptación** | Cumple los 16 criterios generales (`CA-01`–`CA-16`), funciona tras recarga y offline, mantiene ≥30 h activas justificadas y no degrada el bundle inicial del HUB. |
-| **Riesgos** | Descubrir fricciones en contratos del Core al integrarlos en mecánicas reales (esperado y saludable: ajustar contratos con ADR antes de Fase 5). |
+| **Dependencias** | Fases 2 y 3 completadas + selección explícita de qué título construir (`Infinite Foundry`) |
+| **Objetivos** | Validar de extremo a extremo la plataforma, el Core y el estándar de 30 h reales con el primer título completo (`Infinite Foundry`), además de habilitar publicación continua en GitHub Pages. |
+| **Tareas** | Seguir estrictamente los 11 pasos de la Sección 14 ([`16-Guia-para-Incorporar-Nuevos-Videojuegos.md`](./16-Guia-para-Incorporar-Nuevos-Videojuegos.md)), incluyendo archivo Figma real (`BcNJddqg1fwdlEUJwzrCqZ`), implementación completa, endurecimiento `withDb()` de `IndexedDB`, workflow `deploy-pages.yml` con fallback SPA y suites Vitest/Playwright. |
+| **Entregables** | `Infinite Foundry` en estado `Disponible · v1.0.0`, suite unitaria/E2E/aislamiento (9/9 archivos, 32/32 Vitest, 12/12 Playwright), validación analítica de duración (`Optimizador 31.0 h / Promedio 35.6 h / Casual 49.4 h`), GDD actualizado y Wiki sincronizada. |
+| **Criterios de aceptación** | Cumple arquitectura aislada, funciona tras recarga y offline, mantiene ≥30 h activas justificadas analíticamente (pendiente playtest humano) y mantiene el HUB en `146.8 KB` JS gz (`bignum-vendor` e `infinite-foundry` diferidos). |
+| **Riesgos** | Se detectó y corrigió la carrera de cierre `IndexedDB` bajo React `StrictMode` mediante `withDb()` y `inFlightSave`. |
 
 ---
 

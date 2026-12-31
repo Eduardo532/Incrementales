@@ -1,7 +1,7 @@
 # 10 — Catálogo de Videojuegos
 
 > **Entregable #7 (Catálogo de los diez videojuegos)** del Prompt Maestro.
-> **Estado de todos los títulos:** `Planificado` (0 implementados). Ninguno se comenzará hasta recibir autorización expresa del propietario.
+> **Estado del catálogo:** **`1` disponible (`01 Infinite Foundry · v1.0.0`) · `9` en estado `Planificado`**. Ningún juego adicional se iniciará sin autorización expresa del propietario.
 
 ---
 
@@ -9,7 +9,7 @@
 
 | # | Slug / Título | Género principal | Gancho diferenciador | Paleta base / acento | Activas mín. | Objetivo / Extras | GDD |
 | :---: | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
-| **01** | `infinite-foundry`<br>**Infinite Foundry** | Incremental / Automatización / Gestión | Cadenas interdependientes, balance térmico/energético y reciclaje de residuos hasta megafundición estelar | `#14161A` · `#FF6B1A` · `#38BDF8` | **36 h** | 45–60 h+ | [GDD-01](./gdd/GDD-01-Infinite-Foundry.md) |
+| **01** | `infinite-foundry`<br>**Infinite Foundry** (`Disponible · v1.0.0`) | Incremental / Automatización / Gestión | Cadenas interdependientes, balance térmico/energético y reciclaje de residuos hasta megafundición estelar | `#14161A` · `#FF6B1A` · `#38BDF8` | **36 h** | 45–60 h+ | [GDD-01](./gdd/GDD-01-Infinite-Foundry.md) |
 | **02** | `void-corporation`<br>**Void Corporation** | Incremental / Gestión Empresarial / Estrategia | Mercados orbitales dinámicos, rivales IA, patentes y guerra de adquisiciones hostiles | `#0D1021` · `#D4AF37` · `#22C55E` | **35 h** | 45–60 h+ | [GDD-02](./gdd/GDD-02-Void-Corporation.md) |
 | **03** | `dungeon-rebirth`<br>**Dungeon Rebirth** | Roguelite / Incremental / Exploración | Combate táctico con reglas programables (estilo Gambit), 5 clases y reliquias malditas riesgo/recompensa | `#120E18` · `#E11D48` · `#F59E0B` · `#14B8A6` | **38 h** | 50–70 h+ | [GDD-03](./gdd/GDD-03-Dungeon-Rebirth.md) |
 | **04** | `the-last-expedition`<br>**The Last Expedition** | Roguelite / Supervivencia / Estrategia | Supervivencia en mapas hexagonales por 5 biomas con clima extremo, moral, dilemas morales y balizas permanentes | `#1A1B1E` · `#67E8F9` · `#F97316` · `#D6C7A9` | **36 h** | 45–65 h+ | [GDD-04](./gdd/GDD-04-The-Last-Expedition.md) |

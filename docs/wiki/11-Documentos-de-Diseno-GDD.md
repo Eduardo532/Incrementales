@@ -8,7 +8,7 @@ Cada videojuego del catálogo cuenta con un **Documento de Diseño de Juego (GDD
 
 | # | Archivo | Título | Estado del diseño | Horas activas planificadas |
 | :---: | :--- | :--- | :--- | :---: |
-| 01 | [GDD-01-Infinite-Foundry.md](./gdd/GDD-01-Infinite-Foundry.md) | Infinite Foundry | Preliminar completo (Fase 0) | 36 h |
+| 01 | [GDD-01-Infinite-Foundry.md](./gdd/GDD-01-Infinite-Foundry.md) | Infinite Foundry | `Disponible · v1.0.0` · [Figma](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) | 36 h |
 | 02 | [GDD-02-Void-Corporation.md](./gdd/GDD-02-Void-Corporation.md) | Void Corporation | Preliminar completo (Fase 0) | 35 h |
 | 03 | [GDD-03-Dungeon-Rebirth.md](./gdd/GDD-03-Dungeon-Rebirth.md) | Dungeon Rebirth | Preliminar completo (Fase 0) | 38 h |
 | 04 | [GDD-04-The-Last-Expedition.md](./gdd/GDD-04-The-Last-Expedition.md) | The Last Expedition | Preliminar completo (Fase 0) | 36 h |

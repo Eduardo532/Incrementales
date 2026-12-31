@@ -4,6 +4,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ---
 
+## [0.2.0] — 2026-12-31 (Fase 4: Infinite Foundry v1.0.0, Figma y GitHub Pages)
+
+### Añadido
+- **Despliegue continuo en GitHub Pages (`.github/workflows/deploy-pages.yml`):** compilación con `VITE_BASE_PATH=/Incrementales/`, ejecución de `typecheck`/`lint`/`test`, publicación automática hacia `https://eduardo532.github.io/Incrementales/` y fallback SPA `dist/404.html` (`spa404FallbackPlugin` en `vite.config.ts` + restauración `inc_spa_redirect` en `index.html`).
+- **Archivo Figma real del Juego 01:** [Game 01 — Infinite Foundry](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) con 4 páginas (`00 · Forge Foundations`, `01 · Forge Components`, `02 · Foundry Desktop (1440)`, `03 · Foundry Mobile (390)`) validadas visualmente.
+- **Videojuego 01 — `Infinite Foundry` (`v1.0.0`, `src/games/infinite-foundry/`):**
+  - Datos: 18 entradas de recursos/meta (16 recursos + `slag` + `designCores`), 27 módulos en 6 etapas (Tierra y Órbita), árbol tecnológico DAG de 66 nodos en 4 ramas con 3 grupos de doctrina excluyente, 3 filosofías de *Reforja*, 18 mejoras permanentes, 9 desafíos estructurales, 5 fases del Proyecto Helios, 48 logros y 12 plantillas de contratos.
+  - Lógica pura (`logic/`): solver de planta con balance térmico/energético, reciclaje de escoria, reglas `if/then` automatizadas, `BigNum` y simulación offline acotada (`8 h`).
+  - UI y estado (`components/`, `state/foundryStore.ts`, `theme.css`): tema industrial aislado `[data-game-theme="infinite-foundry"]`, carga diferida en el HUB (`catalog.ts`: `1 disponible · 9 planificados`).
+  - Pruebas: `plantSolver.test.ts` (6), `isolation.test.ts` (1), `balance.sim.test.ts` (modelo analítico-estratégico: Optimizador `31.0 h`, Promedio `35.6 h`, Casual `49.4 h`, brecha media `≤15 min`; playtest humano ≥30 h aún pendiente) y `tests/e2e/infinite-foundry.spec.ts` en los 6 viewports.
+
+### Corregido
+- **Persistencia (`src/core/persistence/gameStorage.ts`):** envoltorio `withDb()` que serializa operaciones activas antes de cerrar `IndexedDB` y reintenta una vez ante `InvalidStateError`/`closing`, junto con seguimiento `inFlightSave` y re-registro seguro en React `StrictMode` (`foundryStore.ts`, `index.tsx`).
+- **Térmica y UI de `Infinite Foundry`:** acotado `rawEarthTemp`/`rawOrbitTemp` a `145 °C` antes de aplicar el offset de purga manual (`Purgar °C`) y ajuste de signo en `formatIO` de `PlantView.tsx`.
+
+### Verificado
+- `typecheck` OK · `lint` OK · `format:check` OK · **Vitest 9/9 suites (32/32 tests)** · **Playwright 12/12 tests (6 viewports)**.
+- Bundle Pages (`VITE_BASE_PATH=/Incrementales/`): HUB inicial **`146.8 KB` JS gzipped** (`7.3 KB` CSS gz), chunks diferidos `infinite-foundry` **`31.2 KB` JS gz** (`0.5 KB` CSS gz) y `bignum-vendor` **`12.8 KB` JS gz** (excluidos de `index.html`).
+
 ## [0.1.0] — 2026-12-31 (Fases 1, 2 y 3: Infraestructura, HUB, Figma y Core)
 
 ### Añadido

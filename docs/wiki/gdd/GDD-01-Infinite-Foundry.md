@@ -1,7 +1,8 @@
 # GDD-01 — Infinite Foundry
 
-> **Estado:** `Planificado` (diseño preliminar Fase 0 — **NO implementado**).
+> **Estado:** `Disponible · v1.0.0` (implementado en Fase 4 — desplegable en GitHub Pages).
 > **Slug:** `infinite-foundry` · **DB:** `inc_game_infinite-foundry` · **Tema:** `data-game-theme="infinite-foundry"`
+> **Figma:** [`Game 01 — Infinite Foundry`](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) (`fileKey: BcNJddqg1fwdlEUJwzrCqZ`)
 
 ---
 
@@ -98,8 +99,13 @@ Incremental / Automatización / Gestión industrial.
 - **3 filosofías de *Reforja*** (Gigaplanta, Circuito Verde, Enjambre Compacto) que permiten completar el juego con diseños radicalmente distintos.
 
 ## 16. Criterios de aceptación
-- Solver de grafo sin ciclos infinitos ni fugas `NaN`/`Infinity` en `BigNum`.
-- Todas las cadenas y recetas calculan idénticamente en tiempo real y en cálculo offline acotado.
-- Responsive funcional en `360×800` y `844×390` con tap targets `≥44×44 px`.
-- Simulación Vitest confirma Optimizador `≥30 h` activas y cero esperas obligatorias `>15 min`.
-- Aislamiento completo de `inc_game_infinite-foundry` y retorno limpio al HUB.
+- [x] Solver de grafo (`logic/plantSolver.ts`) sin ciclos infinitos ni fugas `NaN`/`Infinity` en `BigNum`, verificado en `plantSolver.test.ts` (6 tests).
+- [x] Cadenas y recetas evaluadas en tiempo real y en simulación offline acotada (`MAX_OFFLINE_SECONDS = 28800`, 8 h).
+- [x] Responsive verificado en Playwright en los 6 viewports (`1440×900`, `1280×720`, `768×1024`, `360×800`, `390×844`, `844×390`) mediante `tests/e2e/infinite-foundry.spec.ts`.
+- [x] Modelo analítico-estratégico (`balance.sim.test.ts`) verifica duración ≥30 h activas (**Optimizador `31.0 h`** · **Promedio `35.6 h`** · **Casual `49.4 h`**, brecha media `≤15 min`) y costos del árbol tecnológico (`>200 000` Ciencia, 5 fases de Helios). *Nota honesta: esta validación es analítica/estructural; el playtest humano completo de ≥30 h sigue pendiente.*
+- [x] Aislamiento completo de `inc_game_infinite-foundry`, recuperación/respaldo y retorno limpio al HUB (`isolation.test.ts` + E2E con recarga).
+
+### Resumen de implementación (`v1.0.0`)
+- **Datos (`data/`):** `resources.ts` (16 recursos + `slag` + `designCores`), `machines.ts` (27 módulos en 6 etapas, Tierra y Órbita), `techTree.ts` (66 nodos DAG en 4 ramas, 3 grupos de doctrina excluyente), `reforgeAndChallenges.ts` (3 filosofías, 18 mejoras permanentes, 9 desafíos estructurales, 5 fases Helios, 48 logros), `contracts.ts` (12 plantillas).
+- **Lógica/estado/persistencia:** `logic/{types,initialState,plantSolver}.ts`, `persistence/storage.ts`, `state/foundryStore.ts` (loop `200 ms`/`1000 ms`, `inFlightSave`, `StrictMode`-safe).
+- **UI y tema:** `theme.css` (`[data-game-theme="infinite-foundry"]`), 8 componentes React + `index.tsx` lazy-loaded (`31.2 KB` JS gz + `0.5 KB` CSS gz; `bignum-vendor` `12.8 KB` gz excluido del HUB).

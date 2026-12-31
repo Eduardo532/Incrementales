@@ -8,13 +8,14 @@ Documento vivo para seguimiento operativo y continuidad entre sesiones (ver Secc
 
 | Campo | Valor actual |
 | :--- | :--- |
-| **Fase actual** | **Fases 0, 1, 2 y 3 completadas** — listo para iniciar **Fase 4** previa autorización |
-| **Videojuegos implementados** | **0 de 10** (todos en estado `Planificado` hasta elección del propietario) |
+| **Fase actual** | **Fases 0, 1, 2, 3 y 4 completadas** — listo para iniciar **Fase 5** (Juego #2) previa autorización |
+| **Videojuegos implementados** | **1 de 10** (`01 Infinite Foundry · v1.0.0` `Disponible`; `02`–`10` en estado `Planificado`) |
+| **App web publicada (GitHub Pages)** | [`https://eduardo532.github.io/Incrementales/`](https://eduardo532.github.io/Incrementales/) (workflow `deploy-pages.yml` + fallback SPA `404.html`) |
 | **Stack y dependencias** | Instalados y aprobados (`pnpm@12.21.0`, React 19.3.1, TypeScript 5.9.3, Vite 6.4.6, Tailwind v4.3.5, React Router 7.18.8, Zustand 5.1.1, `idb` 8.0.4, `break_eternity.js` 2.2.2, Radix UI, Vitest 3.2.7, Playwright 1.66.1, ESLint 9.39.5) |
 | **GitHub Wiki remota** | **Publicada y sincronizada** en `https://github.com/Eduardo532/Incrementales/wiki` |
-| **Figma (`EDUARDO IGNACIO GOMEZ HAZELDINE's team`)** | **Creado y validado visualmente:** [`Incrementales — Design System & HUB`](https://www.figma.com/design/VyZDimmwE2Flgi1VpkCuOr) (`fileKey: VyZDimmwE2Flgi1VpkCuOr`) |
-| **Bundle inicial del HUB** | **`146.1 KB` JS gzipped** · `6.5 KB` CSS gzipped · `break_eternity.js` excluido del HUB |
-| **Calidad verificada** | `typecheck` OK · `lint` OK (fronteras ESLint) · `format:check` OK · `test` **23/23** (6 suites) · `test:e2e` **6/6 viewports** · `build` OK |
+| **Figma (`EDUARDO IGNACIO GOMEZ HAZELDINE's team`)** | HUB: [`Incrementales — Design System & HUB`](https://www.figma.com/design/VyZDimmwE2Flgi1VpkCuOr) (`VyZDimmwE2Flgi1VpkCuOr`) · Juego 01: [`Game 01 — Infinite Foundry`](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) (`BcNJddqg1fwdlEUJwzrCqZ`) |
+| **Bundle Pages (`VITE_BASE_PATH=/Incrementales/`)** | HUB inicial: **`146.8 KB` JS gzipped** (`7.3 KB` CSS gz) · Lazy: `infinite-foundry` **`31.2 KB` JS gz** (`0.5 KB` CSS gz) · `bignum-vendor` **`12.8 KB` JS gz** (excluido del HUB) |
+| **Calidad verificada** | `typecheck` OK · `lint` OK (fronteras ESLint) · `format:check` OK · `test` **32/32** (9 suites) · `test:e2e` **12/12** (6 viewports) · `build` OK |
 
 ---
 
@@ -26,9 +27,9 @@ Documento vivo para seguimiento operativo y continuidad entre sesiones (ver Secc
 - [x] Commit inicial en `main` (`19cce7e`) y publicación en GitHub Wiki (`70950e9`).
 
 ### Fase 1 — Infraestructura
-- [x] `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` (`allowBuilds: esbuild`), `tsconfig.json` estricto, `vite.config.ts` con `manualChunks` y `base` configurable.
+- [x] `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` (`allowBuilds: esbuild`), `tsconfig.json` estricto, `vite.config.ts` con `manualChunks`, `base` configurable y `spa404FallbackPlugin`.
 - [x] `eslint.config.js` (ESLint 9 flat config con reglas `no-restricted-imports` entre capas) y `.prettierrc` / `.prettierignore`.
-- [x] `vitest.config.ts`, `src/test/setup.ts` (`fake-indexeddb/auto`), `playwright.config.ts` (6 viewports) y `.github/workflows/ci.yml`.
+- [x] `vitest.config.ts`, `src/test/setup.ts` (`fake-indexeddb/auto`), `playwright.config.ts` (6 viewports), `.github/workflows/ci.yml` y `.github/workflows/deploy-pages.yml`.
 - [x] Plantilla aislada `src/games/_template/` (`manifest.ts`, `theme.css`, `index.tsx`).
 
 ### Fase 2 — Design System en Figma y HUB Principal (`Incrementales — Game Vault`)
@@ -36,35 +37,42 @@ Documento vivo para seguimiento operativo y continuidad entre sesiones (ver Secc
   - `00 · Foundations` (colecciones `Primitives`, `Hub Semantic`, `Spacing & Radii`, aliases, scopes explícitos, `codeSyntax` WEB `var(--hub-*)`, estilos de texto `Space Grotesk`, `Plus Jakarta Sans`, `JetBrains Mono`).
   - `01 · Shared Components` (`Button`, `StatusBadge`, `GenreChip`, `GameCard`).
   - `02 · HUB Desktop (1440)` y `03 · HUB Mobile (390)` validados visualmente con screenshots post-corrección.
-- [x] `src/registry/catalog.ts` con los 10 títulos en estado `planned` y `src/hub/assets/covers/GameCoverArt.tsx` (10 portadas SVG 16:10 a medida).
-- [x] Las 14 funcionalidades de la Sección 4.1 (`HeroSpotlight` con selector e iluminación ambiental, recientes condicionales, filtros por género/estado/favoritos, buscador con `/`, fichas honestas sin botón "Jugar" falso, novedades, `/stats` honesto, `/settings` completo con Web Audio API y exportación, `GameShellFrame` con `flushSave()`/`dispose()`).
+- [x] `src/registry/catalog.ts` con los 10 títulos (`01` `available`, `02`–`10` `planned`) y `src/hub/assets/covers/GameCoverArt.tsx` (10 portadas SVG 16:10 a medida).
+- [x] Las 14 funcionalidades de la Sección 4.1 (`HeroSpotlight` con selector e iluminación ambiental, recientes condicionales, filtros por género/estado/favoritos, buscador con `/`, fichas honestas sin botón "Jugar" falso, novedades, `/stats` dinámico, `/settings` completo con Web Audio API y exportación, `GameShellFrame` con `flushSave()`/`dispose()`).
 - [x] Validación Playwright en `1440×900`, `1280×720`, `768×1024`, `360×800`, `390×844` y `844×390` (0 overflow, 0 errores, persistencia tras recarga).
 
 ### Fase 3 — Core Compartido y `src/shared/`
 - [x] `contracts`, `math` (`formatters` ligero + `BigNum` aislado sobre `break_eternity.js`), `time` (`gameLoop` fixed timestep + `offline`), `resources` (`ResourceLedger`), `incremental` (curvas `O(1)` y prestigio), `progression` (`TechTree` DAG), `roguelite` (`mulberry32` PRNG), `inventory`, `events` (`TypedEventBus` + scheduler).
-- [x] `persistence` (`checksum` FNV-1a 64-bit, `SaveEnvelope`, `createGameStorage` con DB independiente `inc_game_<slug>`, 3 backups rotativos, migraciones con `pre-migration-vN`, recuperación automática de corrupción, export/import validado; `hubStorage` `inc_hub_meta_v1`; `bootPreferences`).
+- [x] `persistence` (`checksum` FNV-1a 64-bit, `SaveEnvelope`, `createGameStorage` con DB independiente `inc_game_<slug>`, 3 backups rotativos, migraciones con `pre-migration-vN`, recuperación automática de corrupción, export/import validado y endurecimiento `withDb()` contra cierre prematuro bajo React `StrictMode`; `hubStorage` `inc_hub_meta_v1`; `bootPreferences`).
 - [x] `achievements`, `stats`, `audio` (Web Audio API), `notifications`, `i18n/es`, `debug` dev-only.
 - [x] Componentes compartidos accesibles en `src/shared/` (`Button`, `Panel`, `Badge`, `ProgressBar`, `ResourcePill`, `SkipLink`, `Modal`, `Tooltip`, `Tabs`, `GameThemeBoundary`, hooks con `useSyncExternalStore`).
-- [x] Pruebas unitarias, de aislamiento/migraciones/corrupción, de fronteras estáticas y de integración HUB (23/23).
+
+### Fase 4 — Primer Videojuego (`01 — Infinite Foundry v1.0.0`) y GitHub Pages
+- [x] Archivo Figma real `Game 01 — Infinite Foundry` (`BcNJddqg1fwdlEUJwzrCqZ`) con `00 · Forge Foundations`, `01 · Forge Components`, `02 · Foundry Desktop (1440)` y `03 · Foundry Mobile (390)` validados visualmente.
+- [x] Implementación completa en `src/games/infinite-foundry/`: 18 entradas de recursos/meta, 27 módulos (6 etapas, Tierra y Órbita), árbol tecnológico DAG de 66 nodos en 4 ramas (3 grupos excluyentes), 3 filosofías de *Reforja*, 18 mejoras permanentes, 9 desafíos estructurales, 5 fases Helios, 48 logros, 12 plantillas de contratos, reglas `if/then` automatizadas y simulación offline acotada (`8 h`).
+- [x] Integración lazy en `src/registry/catalog.ts` (`status: 'available'`, `version: '1.0.0'`); juegos `02`–`10` intactos en `planned`.
+- [x] Validación técnica: `plantSolver.test.ts` (6), `isolation.test.ts` (1), `balance.sim.test.ts` (modelo analítico-estratégico: Optimizador `31.0 h`, Promedio `35.6 h`, Casual `49.4 h`, brecha media `≤15 min`), y `tests/e2e/infinite-foundry.spec.ts` en los 6 viewports.
+- [x] Workflow `.github/workflows/deploy-pages.yml` habilitado en GitHub Pages (`build_type: workflow`, `https_enforced: true`) con `dist/404.html` y restauración SPA.
 
 ---
 
 ## 3. Tareas pendientes
 
-### Autorización requerida para Fase 4
-- **Elegir el primer videojuego** a desarrollar (sugerencia opcional: *01 — Infinite Foundry* para validar el stack incremental + `BigNum`, o *05 — Perfect Arrangement* para validar puzzles espaciales táctiles; la decisión es del propietario).
-- **No se iniciará ningún videojuego sin autorización expresa.**
+### Autorización requerida para Fase 5
+- **Elegir el segundo videojuego** (`02`–`10`) a desarrollar.
+- **No se iniciará ningún otro videojuego sin autorización expresa.**
 
-### Fases 4–6
-- [ ] Fase 4: Primer videojuego completo (11 pasos de `16-Guia-para-Incorporar-Nuevos-Videojuegos.md` + validación ≥30 h activas).
-- [ ] Fase 5: Expansión progresiva de los 9 títulos restantes, uno a la vez.
-- [ ] Fase 6: Auditoría final, rendimiento, accesibilidad y despliegue productivo.
+### Pendientes posteriores
+- [ ] Playtest humano ≥30 h de `Infinite Foundry` (actualmente validado de forma analítica/estructural y por suites automatizadas).
+- [ ] Fase 5: Expansión progresiva de los 9 títulos restantes (`02`–`10`), uno a la vez.
+- [ ] Fase 6: Auditoría final integral de rendimiento, accesibilidad, migraciones de guardados antiguos y pulido de release.
 
 ---
 
 ## 4. Resumen de continuidad para futuras sesiones
 
 1. Leer este archivo (`docs/PROGRESS.md`) primero.
-2. El código base está verificado en verde (`pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build && pnpm test:e2e`).
-3. Archivo de diseño activo en Figma: `VyZDimmwE2Flgi1VpkCuOr` ([abrir en Figma](https://www.figma.com/design/VyZDimmwE2Flgi1VpkCuOr)).
-4. Al recibir autorización para el primer juego, revisar su GDD en `docs/wiki/gdd/` y seguir `docs/wiki/16-Guia-para-Incorporar-Nuevos-Videojuegos.md` copiando `src/games/_template/`.
+2. El código base está verificado en verde (`pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && VITE_BASE_PATH=/Incrementales/ pnpm build && pnpm test:e2e`).
+3. Archivos activos en Figma: HUB [`VyZDimmwE2Flgi1VpkCuOr`](https://www.figma.com/design/VyZDimmwE2Flgi1VpkCuOr) y Juego 01 [`BcNJddqg1fwdlEUJwzrCqZ`](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ).
+4. App web pública: [`https://eduardo532.github.io/Incrementales/`](https://eduardo532.github.io/Incrementales/).
+5. Al recibir autorización para el segundo juego, revisar su GDD en `docs/wiki/gdd/` y seguir `docs/wiki/16-Guia-para-Incorporar-Nuevos-Videojuegos.md` copiando `src/games/_template/`.

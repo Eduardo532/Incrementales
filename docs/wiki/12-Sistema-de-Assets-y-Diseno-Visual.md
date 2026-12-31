@@ -12,7 +12,11 @@ Conforme a la Sección 8.4 del Prompt Maestro:
   - Página `00 · Foundations`: colecciones de Variables (`Primitives`, `Hub Semantic`, `Spacing & Radii`) con aliases, scopes explícitos, `codeSyntax` WEB (`var(--hub-*)`) y estilos de texto (`Space Grotesk`, `Plus Jakarta Sans`, `JetBrains Mono`).
   - Página `01 · Shared Components`: componentes reutilizables `Button`, `StatusBadge`, `GenreChip` y `GameCard`.
   - Página `02 · HUB Desktop (1440)` y `03 · HUB Mobile (390)`: vistas completas compuestas con instancias y validadas mediante capturas reales post-ajuste.
-- Los 10 videojuegos aún no tienen archivos individuales en Figma; se crearán únicamente cuando se autorice cada título en Fases 4–5.
+- **Archivo real #2 creado en `EDUARDO IGNACIO GOMEZ HAZELDINE's team`:** [Game 01 — Infinite Foundry](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) (`fileKey: BcNJddqg1fwdlEUJwzrCqZ`).
+  - Página `00 · Forge Foundations`: colección de variables `Foundry Theme` y estilos tipográficos `Barlow Condensed Bold`, `Inter` y `JetBrains Mono`.
+  - Página `01 · Forge Components`: componentes reutilizables `TelemetryGauge` y `MachineNodeCard`.
+  - Página `02 · Foundry Desktop (1440)` y `03 · Foundry Mobile (390)`: vistas de planta y telemetría validadas visualmente (ajuste de columna de recursos a `300 px` verificado con captura post-corrección).
+- Los videojuegos `02`–`10` aún no tienen archivos individuales en Figma; se crearán únicamente cuando se autorice cada título en Fase 5.
 
 ---
 
