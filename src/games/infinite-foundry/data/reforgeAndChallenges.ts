@@ -1,4 +1,7 @@
-export type ReforgePhilosophyId = 'gigaplant' | 'green_circuit' | 'compact_swarm';
+import { GREEN_CIRCUIT_MAX_OC } from './constants';
+import type { ResourceId } from './resources';
+
+export type ReforgePhilosophyId = 'standard' | 'gigaplant' | 'green_circuit' | 'compact_swarm';
 
 export interface ReforgePhilosophyDef {
   id: ReforgePhilosophyId;
@@ -8,7 +11,16 @@ export interface ReforgePhilosophyDef {
   tradeoffLabel: string;
 }
 
+const GREEN_OC_PCT = Math.round(GREEN_CIRCUIT_MAX_OC * 100);
+
 export const REFORGE_PHILOSOPHIES: readonly ReforgePhilosophyDef[] = [
+  {
+    id: 'standard',
+    name: 'Estándar (Neutral)',
+    tagline: 'Balance nominal de ingeniería sin modificadores ocultos.',
+    bonusLabel: 'Balance nominal 100%',
+    tradeoffLabel: 'Sin penalización',
+  },
   {
     id: 'gigaplant',
     name: 'Gigaplanta',
@@ -21,7 +33,7 @@ export const REFORGE_PHILOSOPHIES: readonly ReforgePhilosophyDef[] = [
     name: 'Circuito Verde',
     tagline: 'Sostenibilidad térmica y reciclaje perfecto.',
     bonusLabel: '-35% escoria · +50% eficiencia de reciclaje · -20% calor',
-    tradeoffLabel: '-10% ritmo de overclock máximo',
+    tradeoffLabel: `OC máx. limitado a ${GREEN_OC_PCT}%`,
   },
   {
     id: 'compact_swarm',
@@ -111,7 +123,7 @@ export const REFORGE_UPGRADES: readonly ReforgeUpgradeDef[] = [
     tier: 2,
     name: 'Memoria Lógica',
     cost: 7,
-    description: 'Mantiene todas las reglas de automatización activas desde Etapa 1.',
+    description: 'Desbloquea relés PLC desde Etapa 1 y agiliza Loadouts.',
   },
   {
     id: 'rf_contract_2',
@@ -133,7 +145,7 @@ export const REFORGE_UPGRADES: readonly ReforgeUpgradeDef[] = [
     tier: 3,
     name: 'Ancla de Ascensor',
     cost: 14,
-    description: '+65% Materia Orbital y Microconductores.',
+    description: '+65% capacidad t/s del Ascensor Orbital y Microconductores.',
   },
   {
     id: 'rf_output_3',
@@ -242,8 +254,8 @@ export const FOUNDRY_CHALLENGES: readonly ChallengeDef[] = [
     id: 'heavy-gravity',
     name: 'Gravedad Pesada',
     goalStage: 5,
-    ruleSummary: 'El ascensor orbital consume doble Aleaciones.',
-    rewardLabel: '+30% Materia Orbital',
+    ruleSummary: 'El ascensor consume doble t/s en Aleaciones.',
+    rewardLabel: '+30% capacidad t/s Ascensor',
     rewardCores: 9,
   },
   {
@@ -260,7 +272,7 @@ export interface HeliosPhaseDef {
   phase: number;
   name: string;
   description: string;
-  costs: Partial<Record<string, number>>;
+  costs: Partial<Record<ResourceId, number>>;
 }
 
 export const HELIOS_PHASES: readonly HeliosPhaseDef[] = [
@@ -268,31 +280,31 @@ export const HELIOS_PHASES: readonly HeliosPhaseDef[] = [
     phase: 1,
     name: 'Cimientos del Anillo',
     description: 'Anclaje estructural sobre la órbita ecuatorial.',
-    costs: { steel: 8000, plates: 5000, alloys: 1200 },
+    costs: { steel: 40000, alloys: 12000 },
   },
   {
     phase: 2,
     name: 'Matriz de Enfriamiento',
     description: 'Despliegue de alas radiadoras en ambos polos del anillo.',
-    costs: { alloys: 2800, orbitalMatter: 2500, catalysts: 2000 },
+    costs: { alloys: 35000, catalysts: 30000 },
   },
   {
     phase: 3,
     name: 'Confinamiento Solar',
     description: 'Red magnética para captar plasma continuo.',
-    costs: { microconductors: 2200, plasma: 1800, circuits: 4000 },
+    costs: { microconductors: 45000, plasma: 35000, circuits: 60000 },
   },
   {
     phase: 4,
     name: 'Ignición del Horno Estelar',
     description: 'Sincronización térmica y pruebas de núcleo.',
-    costs: { plasma: 4500, stellarCore: 120 },
+    costs: { plasma: 100000, stellarCore: 12000 },
   },
   {
     phase: 5,
     name: 'Proyecto Helios Completado',
     description: 'Megafundición autosostenible inaugurada.',
-    costs: { stellarCore: 450, microconductors: 5000, science: 65000 },
+    costs: { stellarCore: 45000, microconductors: 150000, science: 180000000 },
   },
 ];
 
@@ -308,13 +320,13 @@ export const FOUNDRY_ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: 'ach_first_press',
     title: 'Primera Chispa',
-    description: 'Acciona la prensa manual por primera vez.',
+    description: 'Forja tu primer lingote en el crisol.',
     category: 'stage',
   },
   {
     id: 'ach_press_50',
     title: 'Manos de Hierro',
-    description: 'Realiza 50 prensados manuales.',
+    description: 'Acciona el crisol o Soplo de Fuelle 50 veces.',
     category: 'stage',
   },
   {
@@ -387,13 +399,13 @@ export const FOUNDRY_ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: 'ach_vent_heat',
     title: 'Purga Segura',
-    description: 'Usa la válvula de purga térmica.',
+    description: 'Usa la válvula de purga térmica con calor elevado (>60°C).',
     category: 'engineering',
   },
   {
     id: 'ach_purge_slag',
     title: 'Patio Limpio',
-    description: 'Limpia escoria residual manualmente.',
+    description: 'Limpia escoria residual real (>10%) manualmente.',
     category: 'engineering',
   },
   {
@@ -411,7 +423,7 @@ export const FOUNDRY_ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: 'ach_overclock',
     title: 'A Todo Vapor',
-    description: 'Activa overclocking >=150% en una máquina.',
+    description: 'Activa overclocking ≥150% en una máquina.',
     category: 'engineering',
   },
   {
@@ -423,7 +435,7 @@ export const FOUNDRY_ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: 'ach_auto_rule',
     title: 'Operación Autónoma',
-    description: 'Activa una regla automática if/then.',
+    description: 'Activa una regla automática PLC.',
     category: 'engineering',
   },
   // Tecnología y contratos (10)

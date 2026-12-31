@@ -44,9 +44,9 @@ Bienvenido a la documentación central del ecosistema **Incrementales — Game V
 
 ## Los 10 Documentos de Diseño Preliminares (GDD)
 
-Estado actual: **`01 Infinite Foundry`** `v1.1.0 desplegado · GDD v2.0 aprobado en diseño` · **`02`–`10`** en estado **`Planificado`**:
+Estado actual: **`01 Infinite Foundry`** `Disponible · v2.0.0 (Living Foundry)` · **`02`–`10`** en estado **`Planificado`**:
 
-1. [GDD-01 — Infinite Foundry](./gdd/GDD-01-Infinite-Foundry.md) *(35 h activas · spec v2.0)*
+1. [GDD-01 — Infinite Foundry](./gdd/GDD-01-Infinite-Foundry.md) *(35 h activas · v2.0.0 desplegado)*
 2. [GDD-02 — Void Corporation](./gdd/GDD-02-Void-Corporation.md) *(35 h activas)*
 3. [GDD-03 — Dungeon Rebirth](./gdd/GDD-03-Dungeon-Rebirth.md) *(38 h activas)*
 4. [GDD-04 — The Last Expedition](./gdd/GDD-04-The-Last-Expedition.md) *(36 h activas)*

@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ---
 
+## [0.3.0] — 2026-12-31 (`Infinite Foundry v2.0.0 — Living Foundry`)
+
+### Cambiado y añadido (solo `01 Infinite Foundry`, catálogo, guarda móvil HUB y pruebas)
+- **Reconstrucción completa `src/games/infinite-foundry/` (`v2.0.0`, `schemaVersion: 2`):**
+  - **1 solo actuador diegético evolutivo:** `Forjar Hierro` → `Soplo de Fuelle` → `Pulso`, eliminando la duplicación manual y los clics silenciosos fallidos.
+  - **Economía depurada y solver proporcional (`data/constants.ts`, `logic/plantSolver.ts`):** `14` recursos industriales + `ND` oculto (`Placas → Acero`, `Polímeros → Catalizadores`, `Materia Orbital → carga t/s Ascensor`), calibración de etapas/I+D/Helios (`STAGE_CAP_MULT = {1:1, 2:3, 3:10, 4:40, 5:180, 6:1200}`), diagnóstico humano con déficit exacto (`89% · Falta CRB (-0.6/s)`), válvulas contextuales (`>60 °C` y `>10% ESC`) y las 4 discrepancias de auditoría corregidas.
+  - **Profundidad activa:** Módulos Enchufables (`data/modules.ts`), Loadouts de planta, Eventos Dinámicos mitigables (`data/events.ts`), Banco de Sobretiempo Offline (`25%`, tope `7200 s`), Bitácora de Ingeniería `?` (`data/codex.ts`), arranque neutral `'standard'`, conservación de PLC/módulos/loadouts/codex en Reforja y modales obligatorios de confirmación (`ConfirmReforgeModal.tsx`).
+  - **Nave viva Canvas 2D y audio procedural:** `FoundryCanvas.tsx` desacoplado de React (`rAF`, pool `≤120`/`≤45`, pausa en tab oculta, modo alto rendimiento, `prefers-reduced-motion`) y `foundryAudio.ts` (Web Audio API procedural: golpe de forja `±6%`, fuelle, purga de vapor, relé, acorde industrial y ambiente opcional).
+  - **UI limpia y migración:** *unfolding* real en Min 0, tutorial interactivo de 6 pasos, *bottom sheet* móvil, `MobileResourceSheet` (`z-50`), navegación `[Ir]` en prerrequisitos I+D, `0` imports de `lucide-react` y migración `migrateFoundryV1ToV2` con respaldo `pre-migration-v1`.
+- **Corrección mínima en HUB (`src/hub/components/HubLayout.tsx`):** ocultada la barra inferior móvil del HUB (`<nav aria-label="Navegación móvil">`) y ajustado `pb-20 → pb-4` en rutas `/game/*` para evitar intercepción táctil sobre la barra inferior aislada del juego (`android-360` e `ios-390`).
+- **Catálogo (`src/registry/catalog.ts`):** actualizado solo Game 01 (`version: '2.0.0'`, `saveSchemaVersion: 2`, `activeMin: 35`, `activeTargetMax: 55`) y añadido registro `v2.0.0` en `PLATFORM_CHANGELOG`. Juegos `02`–`10`, `GDD-02..10`, `src/core/` y `package.json` intactos.
+
+### Verificado
+- `0` coincidencias de `lucide-react` en `src/games/infinite-foundry/`.
+- `prettier --check .` OK · `tsc --noEmit` OK · `eslint .` OK · **Vitest 9/9 suites (35/35 tests)** · **Playwright 12/12 tests (6 viewports)**.
+- **Simulación real sobre `stepFoundry()` (`balance.sim.test.ts`, `simStepSec = 120`, `efficiencySleepSec = 0/40/120`):** primeros 15 min (`machines=66`, `techs=9`, `optTemp=true`, `gap=30s`, `stage=2`); campaña completa Helios `5/5`: **Optimizador `38.67 h`** (`maxGap = 360 s`), **Promedio `61.42 h`** (`maxGap = 480 s`), **Casual `100.40 h`** (`maxGap = 720 s`).
+- **Bundle Pages (`VITE_BASE_PATH=/Incrementales/`):** HUB inicial **`150.31 kB` JS gz** (`index` `28.22 kB` + `radix-vendor` `21.08 kB` + `react-vendor` `101.01 kB`; `8.41 kB` CSS gz); chunks lazy `infinite-foundry` **`58.36 kB` JS gz** (`1.15 kB` CSS gz) y `bignum-vendor` **`13.15 kB` JS gz** (excluido del HUB).
+
 ## [0.2.2-design] — 2026-12-31 (Auditoría y especificación v2.0 Living Foundry de Infinite Foundry)
 
 ### Añadido y actualizado (solo diseño y documentación; `0` cambios en `src/`)

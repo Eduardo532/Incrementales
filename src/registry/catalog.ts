@@ -15,18 +15,18 @@ export const GAME_CATALOG: readonly GameManifest[] = [
       'Diriges una fundición autónoma que escala de un taller manual de carbón y chatarra a una megafundición orbital. Cada expansión exige equilibrar energía, calor residual y reciclaje en circuito cerrado.',
     genres: ['incremental', 'automation', 'strategy'],
     status: 'available',
-    version: '1.0.0',
-    saveSchemaVersion: 1,
+    version: '2.0.0',
+    saveSchemaVersion: 2,
     featured: true,
-    hasUpdateBadge: 'Nuevo · v1.0',
+    hasUpdateBadge: 'v2.0 · Living Foundry',
     accentColor: '#FF6B1A',
     secondaryColor: '#38BDF8',
     bgColor: '#14161A',
     loadModule: () => import('../games/infinite-foundry'),
     estimatedHours: {
-      activeMin: 36,
-      activeTargetMax: 56,
-      passiveNote: '~18–30 h offline complementarias (no sumadas)',
+      activeMin: 35,
+      activeTargetMax: 55,
+      passiveNote: '~15–25 h offline complementarias (no sumadas)',
     },
     gddPath: 'docs/wiki/gdd/GDD-01-Infinite-Foundry.md',
     coreSystems: [
@@ -36,6 +36,7 @@ export const GAME_CATALOG: readonly GameManifest[] = [
       'resources',
       'incremental',
       'progression',
+      'inventory',
       'events',
       'persistence',
       'achievements',
@@ -43,41 +44,41 @@ export const GAME_CATALOG: readonly GameManifest[] = [
       'audio',
     ],
     keyMechanics: [
-      'Cadenas de producción interdependientes',
-      'Balance energético y gestión térmica',
-      'Reciclaje de escoria en circuito cerrado',
-      'Reglas de automatización if/then y Reforja',
+      'Nave viva Canvas 2D con unfolding y tutorial de 6 pasos',
+      'Solver proporcional continuo y 1 control manual evolutivo',
+      'Módulos enchufables, Loadouts y eventos dinámicos mitigables',
+      'Logística orbital t/s, PLC visual y Reforja segura',
     ],
     stagesPreview: [
       {
         stage: '1. Taller Artesanal',
-        activeHours: 4,
-        summary: 'Producción manual, acero y suministro base.',
+        activeHours: 3.5,
+        summary: 'Crisol único, unfolding, Fuelle e I+D inicial.',
       },
       {
         stage: '2. Fundición Mecanizada',
-        activeHours: 6,
-        summary: 'Cadenas multipaso, reciclador y 1ª Reforja.',
+        activeHours: 5.5,
+        summary: 'Acero, cobre, reciclador T1, contratos y 1ª Reforja.',
       },
       {
         stage: '3. Red Eléctrica',
         activeHours: 6,
-        summary: 'Balance MW, calor por módulo y overclock.',
+        summary: 'Balance MW, Zona Óptima °C, Módulos y Loadouts.',
       },
       {
         stage: '4. Química y Reciclaje',
         activeHours: 7,
-        summary: 'Reactores, polímeros y circuito cerrado.',
+        summary: 'Catalizadores, reciclaje T2 y relés PLC visuales.',
       },
       {
         stage: '5. Complejo Orbital',
         activeHours: 7,
-        summary: 'Doble zona Tierra/Órbita y BigNum alto.',
+        summary: 'Ascensor Orbital t/s, doble zona °C y Microconductores.',
       },
       {
         stage: '6. Megafundición Estelar',
         activeHours: 6,
-        summary: 'Plasma estabilizado y Proyecto Helios.',
+        summary: 'Plasma estabilizado y 5 fases visibles de Helios.',
       },
     ],
   },
@@ -633,6 +634,15 @@ export const GAME_CATALOG: readonly GameManifest[] = [
 ];
 
 export const PLATFORM_CHANGELOG: readonly GameChangelogEntry[] = [
+  {
+    id: 'infinite-foundry-v2.0.0',
+    version: 'v2.0.0',
+    date: '2026-12-31',
+    gameId: 'infinite-foundry',
+    title: 'Infinite Foundry v2.0 — Living Foundry',
+    summary:
+      'Reconstrucción completa: escena viva Canvas 2D, unfolding, tutorial de 6 pasos + Bitácora (?), 1 control manual evolutivo, economía depurada (14+1), solver proporcional, módulos enchufables, loadouts, eventos dinámicos, banco de sobretiempo offline, Reforja segura con modal y audio procedural Web Audio API.',
+  },
   {
     id: 'platform-v0.1.0',
     version: 'v0.1.0',

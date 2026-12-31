@@ -17,7 +17,7 @@ Conforme a la Sección 8.4 del Prompt Maestro:
   - Página `01 · Forge Components`: componentes `v1` (`TelemetryGauge`, `MachineNodeCard`) + componentes **`v2.0`**: `ObjectiveBanner_v2` (`6:2`), `ResourceRow_v2` (`6:12`), `MachineDockCard_v2` (`6:34`), `ConfirmReforgeModal_v2` (`6:54`).
   - Página `02 · Foundry Desktop (1440)` y `03 · Foundry Mobile (390)`: histórico `v1.0` y `v2 (Brutalist)` (`5:46` y `5:328`).
   - Página **`04 · Foundry v2.0 — Living Foundry` (`7:2`)**: 4 pantallas validadas visualmente post-ajuste — `Desktop Minuto 0 (Unfolding & Tutorial Paso 1)` (`7:3`), `Desktop Etapa 3 (Nave Viva + Tooltip + Loadouts)` (`7:96`), `Mobile Living Foundry (390×844)` (`7:620`) y `Flujos Críticos: Confirmación de Reforja & Bitácora (?)` (`7:696`).
-  - Assets WebP reales generados **solo para Game 01**: `src/hub/assets/covers/infinite-foundry-cover.webp` (`1280×800`, `95.7 KB`) y `src/games/infinite-foundry/assets/forge-hearth-bg.webp` (`1200×420`, `46.1 KB`), más iconografía SVG biselada propia en `src/games/infinite-foundry/assets/FoundryIcons.tsx` (`0` imports de `lucide-react` dentro del juego).
+  - Assets WebP reales generados **solo para Game 01**: `src/hub/assets/covers/infinite-foundry-cover.webp` (`1280×800`, `97.97 kB`), más iconografía SVG biselada propia en `src/games/infinite-foundry/assets/FoundryIcons.tsx` (`0` imports de `lucide-react` dentro del juego) y nave viva **Canvas 2D** en tiempo real (`src/games/infinite-foundry/components/FoundryCanvas.tsx`, pool `≤120`/`≤45`, pausa en tab oculta y `prefers-reduced-motion`) desplegados en **`v2.0.0`**.
 - Los videojuegos `02`–`10` aún no tienen archivos individuales en Figma ni ilustraciones WebP; conservan sus portadas SVG temporales hasta autorizar cada título en Fase 5.
 
 ---

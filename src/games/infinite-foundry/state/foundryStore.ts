@@ -1,8 +1,9 @@
 import { createStore } from 'zustand/vanilla';
 import type { GameProgressSummary, HubBridge } from '../../../core/contracts';
-import { sharedAudio } from '../../../core/audio/audioEngine';
 import { createGameLoop, type GameLoopController } from '../../../core/time/gameLoop';
 import { computeOfflineElapsed } from '../../../core/time/offline';
+import { foundryAudio } from '../audio/foundryAudio';
+import type { ModuleId } from '../data/modules';
 import { FOUNDRY_ACHIEVEMENTS, type ReforgePhilosophyId } from '../data/reforgeAndChallenges';
 import { STAGE_NAMES } from '../data/resources';
 import { createInitialFoundryState } from '../logic/initialState';
@@ -10,29 +11,39 @@ import {
   MAX_OFFLINE_SECONDS,
   abandonChallenge,
   advanceHeliosPhase,
+  applyLoadout,
   buyMachine,
   buyReforgeUpgrade,
   buyTech,
   computeCompletionPercent,
+  craftModule,
   deliverContract,
+  equipModule,
   evaluatePlant,
   executeReforge,
-  manualPress,
+  getCrucibleMode,
   manualPurgeSlag,
   manualVentHeat,
+  saveCurrentAsLoadout,
   setMachineOverclock,
+  setOrbitalPriority,
+  setOvertimeSpeed,
   simulateOfflineProgress,
   startChallenge,
   stepFoundry,
   toggleAutomationRule,
   toggleMachineEnabled,
+  triggerCrucibleAction,
+  unequipModule,
   updateAutomationRuleThreshold,
 } from '../logic/plantSolver';
 import type {
   BuyQuantity,
   FoundrySerializedState,
   OfflineSummaryReport,
+  OrbitalPriority,
   OverclockLevel,
+  OvertimeSpeed,
   PlantEvaluation,
 } from '../logic/types';
 import { createFoundryStorage } from '../persistence/storage';
@@ -44,18 +55,28 @@ export interface FoundryStoreSnapshot {
   buyQty: BuyQuantity;
   offlineReport: OfflineSummaryReport | null;
   recoveryNotice: string | null;
+  migrationNotice: string | null;
   lastSavedAt: string | null;
   saveError: string | null;
+  ambientEnabled: boolean;
   hydrate: () => Promise<void>;
   setBuyQty: (qty: BuyQuantity) => void;
   dismissOfflineReport: () => void;
   dismissRecoveryNotice: () => void;
-  press: (resource: 'ore' | 'fuel' | 'iron') => void;
+  dismissMigrationNotice: () => void;
+  triggerCrucible: () => void;
   ventHeat: () => void;
   purgeSlag: () => void;
   purchaseMachine: (id: string) => void;
   setOverclock: (id: string, level: OverclockLevel) => void;
   toggleMachine: (id: string) => void;
+  craftMod: (id: ModuleId) => void;
+  equipMod: (machineId: string, modId: ModuleId) => void;
+  unequipMod: (machineId: string, slotIndex: number) => void;
+  useLoadout: (id: string) => void;
+  saveLoadout: (name: string) => void;
+  changeOvertimeSpeed: (speed: OvertimeSpeed) => void;
+  changeOrbitalPriority: (priority: OrbitalPriority) => void;
   researchTech: (id: string) => void;
   completeContract: (id: string) => void;
   toggleRule: (id: string) => void;
@@ -65,6 +86,11 @@ export interface FoundryStoreSnapshot {
   beginChallenge: (id: string) => void;
   quitChallenge: () => void;
   buildHeliosPhase: () => void;
+  skipTutorial: () => void;
+  restartTutorial: () => void;
+  markCodexRead: (id: string) => void;
+  toggleHighPerformance: () => void;
+  setAmbientEnabled: (enabled: boolean) => void;
   exportSaveText: () => Promise<string | null>;
   importSaveText: (jsonText: string) => Promise<{ ok: boolean; message: string }>;
   resetRun: () => Promise<void>;
@@ -93,15 +119,28 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
   let sinceProgressSec = 0;
   let disposed = false;
   let inFlightSave: Promise<void> | null = null;
+  let isPaused = false;
 
   const commit = (
     next: FoundrySerializedState,
     options: { immediateSave?: boolean; notifyNewAchievements?: boolean } = {},
   ) => {
-    const prevAchCount = store.getState().gameState.unlockedAchievements.length;
+    const prevState = store.getState().gameState;
+    const prevAchCount = prevState.unlockedAchievements.length;
+    const prevStage = prevState.currentStage;
     const evaluation = evaluatePlant(next);
     dirty = true;
     store.setState({ gameState: next, evaluation });
+
+    if (next.currentStage > prevStage) {
+      foundryAudio.playMilestoneChord();
+      const stageBody = STAGE_NAMES[next.currentStage];
+      bridgeRef.current?.notify({
+        title: `Etapa ${next.currentStage} desbloqueada`,
+        ...(stageBody ? { body: stageBody } : {}),
+        tone: 'success',
+      });
+    }
 
     if (
       options.notifyNewAchievements !== false &&
@@ -110,7 +149,7 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
       const latestId = next.unlockedAchievements[next.unlockedAchievements.length - 1];
       const def = FOUNDRY_ACHIEVEMENTS.find((a) => a.id === latestId);
       if (def) {
-        sharedAudio.playSuccess();
+        foundryAudio.playMilestoneChord();
         bridgeRef.current?.notify({
           title: `Logro: ${def.title}`,
           body: def.description,
@@ -118,6 +157,10 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
         });
       }
     }
+
+    const activityRatio =
+      evaluation.totalMachinesOwned === 0 ? 0.08 : Math.min(1, evaluation.totalMachinesOwned / 20);
+    foundryAudio.updateAmbient(activityRatio, isPaused);
 
     if (options.immediateSave) {
       void store.getState().flushSave();
@@ -158,11 +201,17 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
     buyQty: 1,
     offlineReport: null,
     recoveryNotice: null,
+    migrationNotice: null,
     lastSavedAt: null,
     saveError: null,
+    ambientEnabled: false,
 
     async hydrate() {
       disposed = false;
+      isPaused = false;
+      if (bridgeRef.current) {
+        foundryAudio.syncFromGlobal(bridgeRef.current.getGlobalSettings());
+      }
       if (get().hydrated) {
         startLoop(get);
         return;
@@ -173,6 +222,7 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
 
         let loadedState = createInitialFoundryState();
         let recoveryNotice: string | null = null;
+        let migrationNotice: string | null = null;
         let lastSavedAt: string | null = null;
         let offlineReport: OfflineSummaryReport | null = null;
 
@@ -182,6 +232,9 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
           if (res.status === 'recovered') {
             recoveryNotice = `Se recuperó automáticamente tu respaldo (${res.backupKey}) porque el guardado principal presentó daños.`;
           }
+          if (res.status === 'ok' && res.migratedFrom !== undefined) {
+            migrationNotice = `Tu partida v${res.migratedFrom} se migró a v2.0 (Living Foundry) conservando tu respaldo previo (pre-migration-v${res.migratedFrom}).`;
+          }
           const offline = computeOfflineElapsed(
             res.envelope.savedAt,
             Date.now(),
@@ -190,7 +243,10 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
           if (offline.elapsedSeconds >= 60) {
             const sim = simulateOfflineProgress(loadedState, offline.elapsedSeconds);
             loadedState = sim.nextState;
-            offlineReport = sim.report.gains.length > 0 ? sim.report : null;
+            offlineReport =
+              sim.report.gains.length > 0 || sim.report.overtimeBankAddedSec > 0
+                ? sim.report
+                : null;
           }
         } else if (res.status === 'corrupted') {
           recoveryNotice = `No se pudo leer la partida guardada (${res.reason}). Se inició una planta nueva sin alterar otros juegos.`;
@@ -202,6 +258,7 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
           gameState: loadedState,
           evaluation,
           recoveryNotice,
+          migrationNotice,
           lastSavedAt,
           offlineReport,
         });
@@ -217,6 +274,7 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
     },
 
     setBuyQty(qty) {
+      foundryAudio.playRelayClick();
       set({ buyQty: qty });
     },
 
@@ -228,63 +286,129 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
       set({ recoveryNotice: null });
     },
 
-    press(resource) {
-      sharedAudio.playTone({
-        frequency: resource === 'iron' ? 240 : 380,
-        durationMs: 55,
-        type: 'square',
-        gain: 0.06,
-      });
-      commit(manualPress(get().gameState, resource));
+    dismissMigrationNotice() {
+      set({ migrationNotice: null });
+    },
+
+    triggerCrucible() {
+      const prev = get().gameState;
+      const mode = getCrucibleMode(prev);
+      if (mode === 'forge') foundryAudio.playForgeStrike();
+      else foundryAudio.playBellowsBlast();
+      commit(triggerCrucibleAction(prev));
     },
 
     ventHeat() {
-      sharedAudio.playTone({ frequency: 920, durationMs: 140, type: 'sawtooth', gain: 0.03 });
-      commit(manualVentHeat(get().gameState));
+      const prev = get().gameState;
+      const next = manualVentHeat(prev);
+      if (next !== prev) {
+        foundryAudio.playSteamVent();
+        commit(next);
+      }
     },
 
     purgeSlag() {
-      sharedAudio.playTone({ frequency: 190, durationMs: 110, type: 'triangle', gain: 0.07 });
-      commit(manualPurgeSlag(get().gameState));
+      const prev = get().gameState;
+      const next = manualPurgeSlag(prev);
+      if (next !== prev) {
+        foundryAudio.playSlagPurge();
+        commit(next);
+      }
     },
 
     purchaseMachine(id) {
-      const next = buyMachine(get().gameState, id, get().buyQty);
-      if (next !== get().gameState) {
-        sharedAudio.playClick();
+      const prev = get().gameState;
+      const next = buyMachine(prev, id, get().buyQty);
+      if (next !== prev) {
+        foundryAudio.playRelayClick();
         commit(next, { immediateSave: false });
       }
     },
 
     setOverclock(id, level) {
-      sharedAudio.playClick();
+      foundryAudio.playRelayClick();
       commit(setMachineOverclock(get().gameState, id, level));
     },
 
     toggleMachine(id) {
-      sharedAudio.playClick();
+      foundryAudio.playRelayClick();
       commit(toggleMachineEnabled(get().gameState, id));
     },
 
+    craftMod(id) {
+      const prev = get().gameState;
+      const next = craftModule(prev, id);
+      if (next !== prev) {
+        foundryAudio.playRelayClick();
+        commit(next);
+        bridgeRef.current?.notify({ title: 'Módulo fabricado', tone: 'success' });
+      }
+    },
+
+    equipMod(machineId, modId) {
+      const prev = get().gameState;
+      const next = equipModule(prev, machineId, modId);
+      if (next !== prev) {
+        foundryAudio.playRelayClick();
+        commit(next);
+      }
+    },
+
+    unequipMod(machineId, slotIndex) {
+      const prev = get().gameState;
+      const next = unequipModule(prev, machineId, slotIndex);
+      if (next !== prev) {
+        foundryAudio.playRelayClick();
+        commit(next);
+      }
+    },
+
+    useLoadout(id) {
+      foundryAudio.playRelayClick();
+      commit(applyLoadout(get().gameState, id));
+    },
+
+    saveLoadout(name) {
+      const prev = get().gameState;
+      const next = saveCurrentAsLoadout(prev, name);
+      if (next !== prev) {
+        foundryAudio.playRelayClick();
+        commit(next, { immediateSave: true });
+        bridgeRef.current?.notify({ title: `Loadout "${name.trim()}" guardado`, tone: 'success' });
+      }
+    },
+
+    changeOvertimeSpeed(speed) {
+      foundryAudio.playRelayClick();
+      commit(setOvertimeSpeed(get().gameState, speed));
+    },
+
+    changeOrbitalPriority(priority) {
+      foundryAudio.playRelayClick();
+      commit(setOrbitalPriority(get().gameState, priority));
+    },
+
     researchTech(id) {
-      const next = buyTech(get().gameState, id);
-      if (next !== get().gameState) {
-        sharedAudio.playSuccess();
+      const prev = get().gameState;
+      const next = buyTech(prev, id);
+      if (next !== prev) {
+        foundryAudio.playMilestoneChord();
         commit(next, { immediateSave: true });
       }
     },
 
     completeContract(id) {
-      const next = deliverContract(get().gameState, id);
-      if (next !== get().gameState) {
-        sharedAudio.playSuccess();
+      const prev = get().gameState;
+      const next = deliverContract(prev, id);
+      if (next !== prev) {
+        foundryAudio.playMilestoneChord();
         commit(next, { immediateSave: true });
         bridgeRef.current?.notify({ title: 'Contrato entregado', tone: 'success' });
       }
     },
 
     toggleRule(id) {
-      sharedAudio.playClick();
+      foundryAudio.playRelayClick();
       commit(toggleAutomationRule(get().gameState, id));
     },
 
@@ -295,46 +419,79 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
     },
 
     reforge(philosophy) {
-      const next = executeReforge(get().gameState, philosophy);
-      if (next !== get().gameState) {
-        sharedAudio.playTone({ frequency: 140, durationMs: 280, type: 'sawtooth', gain: 0.08 });
+      const prev = get().gameState;
+      const next = executeReforge(prev, philosophy);
+      if (next !== prev) {
+        foundryAudio.playMilestoneChord();
         commit(next, { immediateSave: true });
         bridgeRef.current?.notify({
           title: `Reforja #${next.reforgeCount} completada`,
-          body: 'Núcleos de Diseño asegurados permanentemente.',
+          body: 'Reglas PLC, módulos y Núcleos de Diseño conservados.',
           tone: 'success',
         });
       }
     },
 
     purchaseReforgeUpgrade(id) {
-      const next = buyReforgeUpgrade(get().gameState, id);
-      if (next !== get().gameState) {
-        sharedAudio.playSuccess();
+      const prev = get().gameState;
+      const next = buyReforgeUpgrade(prev, id);
+      if (next !== prev) {
+        foundryAudio.playMilestoneChord();
         commit(next, { immediateSave: true });
       }
     },
 
     beginChallenge(id) {
-      const next = startChallenge(get().gameState, id);
-      commit(next, { immediateSave: true });
+      foundryAudio.playRelayClick();
+      commit(startChallenge(get().gameState, id), { immediateSave: true });
       bridgeRef.current?.notify({ title: 'Desafío estructural iniciado', tone: 'warning' });
     },
 
     quitChallenge() {
+      foundryAudio.playRelayClick();
       commit(abandonChallenge(get().gameState), { immediateSave: true });
     },
 
     buildHeliosPhase() {
-      const next = advanceHeliosPhase(get().gameState);
-      if (next !== get().gameState) {
-        sharedAudio.playSuccess();
+      const prev = get().gameState;
+      const next = advanceHeliosPhase(prev);
+      if (next !== prev) {
+        foundryAudio.playMilestoneChord();
         commit(next, { immediateSave: true });
         bridgeRef.current?.notify({
           title: `Proyecto Helios — Fase ${next.heliosPhase}/5`,
           tone: 'success',
         });
       }
+    },
+
+    skipTutorial() {
+      const prev = get().gameState;
+      commit({ ...prev, tutorialSkipped: true, tutorialStep: 'done' });
+    },
+
+    restartTutorial() {
+      const prev = get().gameState;
+      commit({ ...prev, tutorialSkipped: false, tutorialStep: 1 });
+    },
+
+    markCodexRead(id) {
+      const prev = get().gameState;
+      if (prev.codexReadIds.includes(id)) return;
+      foundryAudio.playRelayClick();
+      commit({ ...prev, codexReadIds: [...prev.codexReadIds, id] });
+    },
+
+    toggleHighPerformance() {
+      const prev = get().gameState;
+      foundryAudio.playRelayClick();
+      commit({ ...prev, highPerformanceMode: !prev.highPerformanceMode });
+    },
+
+    setAmbientEnabled(enabled) {
+      foundryAudio.updateSettings({ ambientEnabled: enabled });
+      set({ ambientEnabled: enabled });
+      foundryAudio.updateAmbient(Math.min(1, get().evaluation.totalMachinesOwned / 20), isPaused);
     },
 
     async exportSaveText() {
@@ -371,6 +528,7 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
         evaluation: evaluatePlant(fresh),
         offlineReport: null,
         recoveryNotice: null,
+        migrationNotice: null,
         lastSavedAt: null,
         saveError: null,
       });
@@ -404,14 +562,18 @@ export function createFoundrySessionStore(bridgeRef: { current: HubBridge | null
     },
 
     setPaused(paused) {
+      isPaused = paused;
       if (paused) loop?.pause();
       else loop?.resume();
+      foundryAudio.updateAmbient(Math.min(1, get().evaluation.totalMachinesOwned / 20), paused);
     },
 
     dispose() {
       disposed = true;
+      isPaused = true;
       loop?.stop();
       loop = null;
+      foundryAudio.updateAmbient(0, true);
       const pending = inFlightSave;
       if (pending) {
         void pending.finally(() => {

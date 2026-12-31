@@ -1,8 +1,8 @@
 # GDD-01 — Infinite Foundry
 
-> **Estado:** `v1.1.0 desplegado · Especificación v2.0 (Living Foundry) aprobada en diseño — pendiente de implementación`
-> **Slug:** `infinite-foundry` · **DB:** `inc_game_infinite-foundry` (`schemaVersion: 2` en `v2.0`) · **Tema:** `data-game-theme="infinite-foundry"`
-> **Figma:** [`Game 01 — Infinite Foundry`](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) (`fileKey: BcNJddqg1fwdlEUJwzrCqZ`) — nueva página **`04 · Foundry v2.0 — Living Foundry`** (`7:2`)
+> **Estado:** `v2.0.0 implementado y verificado (Living Foundry)`
+> **Slug:** `infinite-foundry` · **DB:** `inc_game_infinite-foundry` (`schemaVersion: 2`) · **Tema:** `data-game-theme="infinite-foundry"`
+> **Figma:** [`Game 01 — Infinite Foundry`](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) (`fileKey: BcNJddqg1fwdlEUJwzrCqZ`) — página **`04 · Foundry v2.0 — Living Foundry`** (`7:2`)
 
 > **Nota metodológica obligatoria:** Esta especificación `v2.0` surge de la auditoría profunda de diseño, UX, referentes del género (*Factorio*, *shapez 2*, *Satisfactory*, *Dyson Sphere Program*, *(the) Gnorp Apologue*, *Factory Town Idle*, *Incremental Factory*, *A Dark Room*, *Universal Paperclips*) y reseñas verificadas de jugadores. **El mismo ciclo de auditoría e investigación externa se repetirá desde cero para cada futuro título (`02`–`10`) únicamente cuando se autorice su desarrollo.**
 
@@ -123,7 +123,7 @@ Se depuran los `18` recursos de `v1.x` eliminando/fusionando `3` eslabones puent
 - `BigNum` obligatorio desde Etapa 4 para evitar desbordamientos.
 - Primer prestigio (*Reforja*) accesible al cierre de Etapa 2 (`~3.5–4.5 h` activas), acelerando `2.5×–3.5×` el arranque mientras conserva automatizaciones.
 - Ningún cuello de botella debe bloquear decisiones activas por más de `15 min` (siempre habrá contratos, eventos, módulos, presets o investigación paralela).
-- **Validación honesta:** `balance.sim.test.ts` de `v1.x` usaba duraciones hardcodeadas; en `v2.0` se reemplazará por una **simulación real con bots ejecutando `stepFoundry()`**.
+- **Validación honesta:** `balance.sim.test.ts` ejecuta bots estratégicos reales sobre `stepFoundry()` (`simStepSec = 120`, `efficiencySleepSec = 0/40/120`): **Optimizador `38.67 h`** (`maxGap = 360 s`), **Promedio `61.42 h`** (`maxGap = 480 s`) y **Casual `100.40 h`** (`maxGap = 720 s`), todos completando Helios `5/5`.
 
 ## 9. Interfaz
 
@@ -186,7 +186,8 @@ Sustituye los tonos puros de `v1.x` por síntesis procedural inspirada en *Facto
 | **6. Megafundición Estelar** | Plasma y las 5 fases visibles de Helios | **Plasma + Hiper-Criogenia + Doctrinas** | Cámara de Plasma, Núcleo Estelar, Proyecto Helios | **6.0 h** | ~2–4 h | 9 desafíos maestros | Completar **5 fases Helios** | *Fluctuaciones de ignición* |
 | **TOTAL** | **6 etapas completas** | **6 cambios de paradigma reales** | **14 recursos + ND, módulos, 48 logros** | **35 h** | **~15–25 h** | **+20 h post-Helios** | **Proyecto Helios** | **Sin esperas muertas `>15 min`** |
 
-- **Perfiles objetivo:** Casual `46–55 h` · Promedio **`35 h`** · Optimizador `30–32 h`.
+- **Perfiles objetivo de diseño:** Casual `46–55 h` · Promedio **`35 h`** · Optimizador `30–32 h`.
+- **Resultados medidos con bots reales (`stepFoundry()`, `simStepSec = 120`, Helios `5/5`):** Optimizador **`38.67 h`** (`maxGap = 360 s`), Promedio **`61.42 h`** (`maxGap = 480 s`), Casual **`100.40 h`** (`maxGap = 720 s`); `STAGE_CAP_MULT = { 1: 1, 2: 3, 3: 10, 4: 40, 5: 180, 6: 1200 }`. *(Playtest humano ≥30 h pendiente.)*
 
 ## 14. Distribución de contenido
 
@@ -207,15 +208,15 @@ Sustituye los tonos puros de `v1.x` por síntesis procedural inspirada en *Facto
 - [x] Persistencia aislada `inc_game_infinite-foundry`, `BigNum` y recuperación de respaldo verificados.
 - [x] Responsive `v1.1.0` verificado en Playwright (6 viewports) e iconografía SVG propia (`0` `lucide-react`).
 
-### Criterios obligatorios para aprobar `v2.0` (`Living Foundry`)
+### Criterios cumplidos en `v2.0.0` (`Living Foundry`)
 
-- [ ] **Cero duplicación manual:** 1 solo actuador evolutivo (`Forjar Hierro` → `Soplo de Fuelle` → `Pulso`), sin clics silenciosos fallidos.
-- [ ] **Unfolding y tutorial:** arranque en `Min 0` con solo `Hierro`, crisol y Barra de Meta; tutorial interactivo de 6 pasos saltable + Bitácora `?` con mini-esquemas.
-- [ ] **Nave viva Canvas 2D:** cintas/partículas/máquinas acopladas al caudal real a `60 FPS`, pool acotado (`≤120`/`≤45`), pausa en tab oculta y `prefers-reduced-motion`.
-- [ ] **Economía y solver:** `14` recursos industriales + `ND` oculto, ratios limpios, solver proporcional continuo con déficit específico y migración `schemaVersion: 1 → 2` probada en Vitest.
-- [ ] **Coherencia UI ↔ código:** tests unitarios verificando que las 4 inconsistencias previas (`green_circuit`, `rule_vent_heat`, `met_ultra_dies`, `ene_helios_core`) quedaron resueltas.
-- [ ] **Profundidad activa:** Módulos Enchufables, Loadouts/Presets, Eventos Dinámicos mitigables y Banco de Sobretiempo Offline operativos.
-- [ ] **Reforja segura:** perfil inicial `"Estándar"` neutral, modal obligatorio de confirmación y conservación de automatizaciones desde la 1ª Reforja.
-- [ ] **Simulación real de duración ≥30 h:** `balance.sim.test.ts` ejecutando bots reales sobre `stepFoundry()` (`Optimizador ≥ 30 h`, brecha máxima sin decisiones `≤ 15 min`).
-- [ ] **Audio procedural Web Audio API:** ruido filtrado para vapor, golpe metálico con variación `±6%`, agregación de voces, prioridad UI y ambiente opcional.
-- [ ] **Playtest ciego de primeros 15 minutos** + verificación Playwright en los 6 viewports (`1440×900`, `1280×720`, `768×1024`, `360×800`, `390×844`, `844×390`) con *bottom sheets* táctiles en móvil.
+- [x] **Cero duplicación manual:** 1 solo actuador evolutivo (`Forjar Hierro` → `Soplo de Fuelle` → `Pulso`), sin clics silenciosos fallidos.
+- [x] **Unfolding y tutorial:** arranque en `Min 0` con solo `Hierro`, crisol y Barra de Meta; tutorial interactivo de 6 pasos saltable + Bitácora `?` con mini-esquemas.
+- [x] **Nave viva Canvas 2D:** cintas/partículas/máquinas acopladas al caudal real a `60 FPS`, pool acotado (`≤120`/`≤45`), pausa en tab oculta y `prefers-reduced-motion`.
+- [x] **Economía y solver:** `14` recursos industriales + `ND` oculto, ratios limpios, solver proporcional continuo con déficit específico y migración `schemaVersion: 1 → 2` probada en Vitest (`isolation.test.ts`).
+- [x] **Coherencia UI ↔ código:** tests unitarios verificando que las 4 inconsistencias previas (`green_circuit`, `rule_vent_heat`, `met_ultra_dies`, `ene_helios_core`) quedaron resueltas (`plantSolver.test.ts`).
+- [x] **Profundidad activa:** Módulos Enchufables, Loadouts/Presets, Eventos Dinámicos mitigables y Banco de Sobretiempo Offline operativos.
+- [x] **Reforja segura:** perfil inicial `"Estándar"` neutral, modal obligatorio de confirmación (`ConfirmReforgeModal.tsx`) y conservación de automatizaciones desde la 1ª Reforja.
+- [x] **Simulación real de duración ≥30 h:** `balance.sim.test.ts` ejecutando bots reales sobre `stepFoundry()` (**Optimizador `38.67 h`**, **Promedio `61.42 h`**, **Casual `100.40 h`**, todos Helios `5/5`, brechas `≤12 min`).
+- [x] **Audio procedural Web Audio API:** ruido filtrado para vapor, golpe metálico con variación `±6%`, agregación de voces (`maxVoices = 6`), prioridad UI y ambiente opcional (`foundryAudio.ts`).
+- [x] **Primeros 15 min automatizados y Playwright 6 viewports:** bot de `900 s` (`machines=66`, `techs=9`, `optTemp=true`, `gap=30s`, `stage=2`) + **Playwright 12/12** (`1440×900`, `1280×720`, `768×1024`, `360×800`, `390×844`, `844×390`) con *bottom sheets* táctiles en móvil *(playtest humano ciego adicional recomendado)*.

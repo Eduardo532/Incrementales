@@ -1,6 +1,6 @@
 import { BarChart3, Bell, Library, Settings, Star, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { PLATFORM_CHANGELOG } from '../../registry';
 import { Modal, SkipLink } from '../../shared';
 import { useHubStore } from '../store/hubStore';
@@ -12,6 +12,8 @@ const NAV_ITEMS = [
 ] as const;
 
 export function HubLayout({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const isGameRoute = location.pathname.startsWith('/game/');
   const [changelogOpen, setChangelogOpen] = useState(false);
   const seenUpdates = useHubStore((s) => s.seenUpdates);
   const markUpdatesSeen = useHubStore((s) => s.markUpdatesSeen);
@@ -27,7 +29,11 @@ export function HubLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--hub-bg)] text-[var(--hub-text-primary)] pb-20 md:pb-8">
+    <div
+      className={`min-h-screen bg-[var(--hub-bg)] text-[var(--hub-text-primary)] ${
+        isGameRoute ? 'pb-4' : 'pb-20'
+      } md:pb-8`}
+    >
       <SkipLink />
 
       <header className="sticky top-0 z-30 border-b border-[var(--hub-border)] bg-[var(--hub-bg)]/90 backdrop-blur-md">
@@ -104,56 +110,58 @@ export function HubLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      {/* Barra inferior táctil en móvil (<768px) */}
-      <nav
-        aria-label="Navegación móvil"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--hub-border)] bg-[var(--hub-surface-1)]/95 backdrop-blur-md md:hidden"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-      >
-        <div className="grid grid-cols-4">
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) =>
-              `flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium ${
-                isActive ? 'text-[var(--hub-accent)]' : 'text-[var(--hub-text-secondary)]'
-              }`
-            }
-          >
-            <Library className="h-4 w-4" aria-hidden="true" />
-            <span>Biblioteca</span>
-          </NavLink>
-          <Link
-            to="/?fav=1"
-            className="flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium text-[var(--hub-text-secondary)] hover:text-[var(--hub-accent)]"
-          >
-            <Star className="h-4 w-4" aria-hidden="true" />
-            <span>Favoritos</span>
-          </Link>
-          <NavLink
-            to="/stats"
-            className={({ isActive }) =>
-              `flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium ${
-                isActive ? 'text-[var(--hub-accent)]' : 'text-[var(--hub-text-secondary)]'
-              }`
-            }
-          >
-            <BarChart3 className="h-4 w-4" aria-hidden="true" />
-            <span>Stats</span>
-          </NavLink>
-          <NavLink
-            to="/settings"
-            className={({ isActive }) =>
-              `flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium ${
-                isActive ? 'text-[var(--hub-accent)]' : 'text-[var(--hub-text-secondary)]'
-              }`
-            }
-          >
-            <Settings className="h-4 w-4" aria-hidden="true" />
-            <span>Ajustes</span>
-          </NavLink>
-        </div>
-      </nav>
+      {/* Barra inferior táctil en móvil (<768px), oculta dentro de /game/* para no solapar controles del juego */}
+      {!isGameRoute ? (
+        <nav
+          aria-label="Navegación móvil"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--hub-border)] bg-[var(--hub-surface-1)]/95 backdrop-blur-md md:hidden"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        >
+          <div className="grid grid-cols-4">
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) =>
+                `flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+                  isActive ? 'text-[var(--hub-accent)]' : 'text-[var(--hub-text-secondary)]'
+                }`
+              }
+            >
+              <Library className="h-4 w-4" aria-hidden="true" />
+              <span>Biblioteca</span>
+            </NavLink>
+            <Link
+              to="/?fav=1"
+              className="flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium text-[var(--hub-text-secondary)] hover:text-[var(--hub-accent)]"
+            >
+              <Star className="h-4 w-4" aria-hidden="true" />
+              <span>Favoritos</span>
+            </Link>
+            <NavLink
+              to="/stats"
+              className={({ isActive }) =>
+                `flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+                  isActive ? 'text-[var(--hub-accent)]' : 'text-[var(--hub-text-secondary)]'
+                }`
+              }
+            >
+              <BarChart3 className="h-4 w-4" aria-hidden="true" />
+              <span>Stats</span>
+            </NavLink>
+            <NavLink
+              to="/settings"
+              className={({ isActive }) =>
+                `flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+                  isActive ? 'text-[var(--hub-accent)]' : 'text-[var(--hub-text-secondary)]'
+                }`
+              }
+            >
+              <Settings className="h-4 w-4" aria-hidden="true" />
+              <span>Ajustes</span>
+            </NavLink>
+          </div>
+        </nav>
+      ) : null}
 
       {/* Modal de novedades */}
       <Modal

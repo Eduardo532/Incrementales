@@ -70,7 +70,7 @@ describe('Integración del HUB principal', () => {
   it('muestra estado vacío honesto en /stats cuando aún no hay partidas', () => {
     renderWithRouter('/stats');
     expect(screen.getByText(/Aún no hay estadísticas de partida/i)).toBeInTheDocument();
-    expect(screen.getByText('364 h')).toBeInTheDocument();
+    expect(screen.getByText('363 h')).toBeInTheDocument();
   });
 
   it('ejecuta flushSave() y dispose() al salir de GameShellFrame', async () => {

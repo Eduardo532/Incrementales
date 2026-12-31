@@ -5,10 +5,12 @@ import {
   FOUNDRY_CHALLENGES,
   REFORGE_PHILOSOPHIES,
   REFORGE_UPGRADES,
+  type ChallengeDef,
   type ReforgePhilosophyId,
 } from '../data/reforgeAndChallenges';
 import { estimateReforgeGain } from '../logic/plantSolver';
 import type { FoundrySerializedState } from '../logic/types';
+import { ConfirmChallengeModal, ConfirmReforgeModal } from './ConfirmReforgeModal';
 
 export function ReforgeAndChallengesPanel({
   state,
@@ -24,20 +26,23 @@ export function ReforgeAndChallengesPanel({
   onQuitChallenge: () => void;
 }) {
   const [selectedPhil, setSelectedPhil] = useState<ReforgePhilosophyId>(state.philosophy);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingChallenge, setPendingChallenge] = useState<ChallengeDef | null>(null);
+
   const gain = estimateReforgeGain(state);
   const cores = BigNum.from(state.resources.designCores ?? '0');
 
   return (
     <div className="space-y-5">
-      {/* Crisol de Reforja (Prestigio) */}
-      <section className="if-plate if-rivets space-y-3 border-[#E8A849]/45 p-3.5">
+      {/* Crisol de Reforja (Prestigio con modal obligatorio de confirmación) */}
+      <section className="if-plate space-y-3 border-[#E8A849]/50 p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="if-recess flex h-9 w-9 items-center justify-center text-[#E8A849]">
               <ControlGlyph kind="core" className="h-5 w-5" />
             </div>
             <div>
-              <p className="font-mono text-[9px] tracking-[0.18em] text-[#E8A849]">
+              <p className="font-mono text-[10px] tracking-[0.16em] text-[#E8A849]">
                 PROTOCOLO DE PRESTIGIO
               </p>
               <h2 className="if-display text-xl font-bold leading-none">REFORJA DE PLANTA</h2>
@@ -50,41 +55,25 @@ export function ReforgeAndChallengesPanel({
         </div>
 
         <p className="text-[11px] leading-snug text-[var(--if-text-muted)]">
-          Funde la planta actual para extraer Núcleos de Diseño permanentes y reconfigurar la
-          filosofía de ingeniería.
+          Perfil activo:{' '}
+          <strong className="text-[var(--if-text)]">
+            {REFORGE_PHILOSOPHIES.find((p) => p.id === state.philosophy)?.name ?? 'Estándar'}
+          </strong>
+          . Desde la 1ª Reforja conservas siempre reglas PLC, Loadouts y módulos.
         </p>
-
-        <div className="space-y-1.5">
-          {REFORGE_PHILOSOPHIES.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={selectedPhil === p.id}
-              onClick={() => setSelectedPhil(p.id)}
-              className={`if-plate-sm w-full p-2.5 text-left cursor-pointer transition-colors ${
-                selectedPhil === p.id ? 'border-[#E8A849]' : ''
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[var(--if-text)]">{p.name}</p>
-                <span
-                  className={`if-led ${selectedPhil === p.id ? 'if-led-warn' : 'if-led-idle'}`}
-                  aria-hidden="true"
-                />
-              </div>
-              <p className="mt-0.5 font-mono text-[10px] text-[#4ADE80]">{p.bonusLabel}</p>
-              <p className="font-mono text-[10px] text-[#FCA5A5]">{p.tradeoffLabel}</p>
-            </button>
-          ))}
-        </div>
 
         <button
           type="button"
           disabled={gain <= 0}
-          onClick={() => onReforge(selectedPhil)}
+          onClick={() => {
+            setSelectedPhil(state.philosophy);
+            setConfirmOpen(true);
+          }}
           className="if-actuator min-h-[44px] w-full px-3 text-xs font-bold tracking-wide disabled:cursor-not-allowed cursor-pointer"
         >
-          {gain > 0 ? `Ejecutar Reforja (+${gain} ND)` : 'Avanza a Etapa 2 / más I+D para Reforjar'}
+          {gain > 0
+            ? `Revisar y Reforjar (+${gain} ND)`
+            : 'Avanza a Etapa 2 / más I+D para Reforjar'}
         </button>
       </section>
 
@@ -118,7 +107,7 @@ export function ReforgeAndChallengesPanel({
                   </p>
                 </div>
                 {owned ? (
-                  <span className="if-recess shrink-0 px-2 py-1 font-mono text-[9px] font-bold text-[#4ADE80]">
+                  <span className="shrink-0 rounded border border-[#22C55E]/40 bg-[#22C55E]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#4ADE80]">
                     HECHO
                   </span>
                 ) : (
@@ -137,7 +126,7 @@ export function ReforgeAndChallengesPanel({
         </ul>
       </section>
 
-      {/* Protocolos de desafío estructural */}
+      {/* Desafíos estructurales con modal de confirmación */}
       <section className="space-y-2">
         <div className="flex items-center justify-between border-b border-[var(--if-border)] pb-1">
           <h2 className="if-display text-lg font-bold tracking-wider">
@@ -161,11 +150,7 @@ export function ReforgeAndChallengesPanel({
               <li
                 key={c.id}
                 className={`if-plate-sm space-y-1 p-2.5 ${
-                  active
-                    ? 'if-hazard-stripe border-[var(--if-accent)]'
-                    : done
-                      ? 'border-[#22C55E]/40'
-                      : ''
+                  active ? 'if-hazard-stripe border-[#FF6B1A]' : done ? 'border-[#22C55E]/40' : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -183,7 +168,7 @@ export function ReforgeAndChallengesPanel({
                   <button
                     type="button"
                     disabled={active}
-                    onClick={() => onStartChallenge(c.id)}
+                    onClick={() => setPendingChallenge(c)}
                     className="if-switch min-h-[36px] shrink-0 px-2.5 font-mono text-[10px] font-bold text-[var(--if-text)] disabled:opacity-50 cursor-pointer"
                   >
                     {active ? 'Activo' : done ? 'Rejugar' : 'Iniciar'}
@@ -194,6 +179,21 @@ export function ReforgeAndChallengesPanel({
           })}
         </ul>
       </section>
+
+      <ConfirmReforgeModal
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        gainCores={gain}
+        selectedPhilosophy={selectedPhil}
+        onSelectPhilosophy={setSelectedPhil}
+        onConfirm={() => onReforge(selectedPhil)}
+      />
+
+      <ConfirmChallengeModal
+        challenge={pendingChallenge}
+        onClose={() => setPendingChallenge(null)}
+        onConfirm={onStartChallenge}
+      />
     </div>
   );
 }

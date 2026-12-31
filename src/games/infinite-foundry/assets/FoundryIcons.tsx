@@ -5,8 +5,8 @@ interface GlyphProps {
 }
 
 /**
- * Iconografía industrial biselada 24×24 hecha a medida para Infinite Foundry.
- * Cero dependencias de librerías externas de iconos dentro del módulo del juego.
+ * Iconografía industrial biselada 24×24 hecha a medida para Infinite Foundry v2.0.
+ * Cero librerías externas de iconos dentro del módulo del juego.
  */
 export function ResourceGlyph({
   id,
@@ -85,17 +85,6 @@ export function ResourceGlyph({
           <path d="M12,4 V7.5 M12,16.5 V20 M4,12 H7.5 M16.5,12 H20" />
         </svg>
       );
-    case 'plates':
-      return (
-        <svg {...base}>
-          <polygon points="3,7 7,3 21,3 21,17 17,21 3,21" fill="currentColor" fillOpacity="0.15" />
-          <circle cx="7.5" cy="7.5" r="1" fill="currentColor" />
-          <circle cx="17.5" cy="7.5" r="1" fill="currentColor" />
-          <circle cx="7.5" cy="16.5" r="1" fill="currentColor" />
-          <circle cx="16.5" cy="16.5" r="1" fill="currentColor" />
-          <path d="M6,12 H18" />
-        </svg>
-      );
     case 'silicon':
       return (
         <svg {...base}>
@@ -110,17 +99,6 @@ export function ResourceGlyph({
           <rect x="6" y="6" width="12" height="12" fill="currentColor" fillOpacity="0.18" />
           <path d="M9,2 V6 M15,2 V6 M9,18 V22 M15,18 V22 M2,9 H6 M2,15 H6 M18,9 H22 M18,15 H22" />
           <path d="M9.5,12 H14.5 M12,9.5 V14.5" />
-        </svg>
-      );
-    case 'polymers':
-      return (
-        <svg {...base}>
-          <polygon points="7,4 12,7 12,13 7,16 2,13 2,7" />
-          <polygon
-            points="17,8 22,11 22,17 17,20 12,17 12,11"
-            fill="currentColor"
-            fillOpacity="0.18"
-          />
         </svg>
       );
     case 'catalysts':
@@ -138,14 +116,6 @@ export function ResourceGlyph({
           <polygon points="12,2 21,7 18,19 6,19 3,7" fill="currentColor" fillOpacity="0.16" />
           <polygon points="12,6 17,9 15.5,16 8.5,16 7,9" />
           <path d="M12,2 V6 M3,7 L7,9 M21,7 L17,9" />
-        </svg>
-      );
-    case 'orbitalMatter':
-      return (
-        <svg {...base}>
-          <circle cx="12" cy="12" r="4.5" fill="currentColor" fillOpacity="0.25" />
-          <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)" />
-          <circle cx="20" cy="8.5" r="1.4" fill="currentColor" />
         </svg>
       );
     case 'microconductors':
@@ -262,15 +232,6 @@ export function MachineGlyph({
           <path d="M13,17 H15" />
         </svg>
       );
-    case 'platePress':
-      return (
-        <svg {...base}>
-          <path d="M4,4 H24 M6,4 V24 M22,4 V24 M4,24 H24" />
-          <rect x="9" y="8" width="10" height="5" fill="currentColor" fillOpacity="0.24" />
-          <path d="M14,4 V8" />
-          <rect x="8" y="19" width="12" height="3" />
-        </svg>
-      );
     case 'slagRecyclerT1':
     case 'closedLoopRecycler':
       return (
@@ -322,7 +283,6 @@ export function MachineGlyph({
           <path d="M4,11 H10 M18,11 H24 M4,17 H10 M18,17 H24 M14,6 V10 M14,18 V22" />
         </svg>
       );
-    case 'polymerReactor':
     case 'catalystLab':
       return (
         <svg {...base}>
@@ -424,6 +384,7 @@ export type ControlKind =
   | 'purge'
   | 'power'
   | 'press'
+  | 'bellows'
   | 'pause'
   | 'play'
   | 'warn'
@@ -436,7 +397,21 @@ export type ControlKind =
   | 'medal'
   | 'vault'
   | 'download'
-  | 'upload';
+  | 'upload'
+  | 'module'
+  | 'help'
+  | 'audio'
+  | 'mute'
+  | 'settings'
+  | 'expand'
+  | 'close'
+  | 'event'
+  | 'overtime'
+  | 'arrowRight'
+  | 'reset'
+  | 'check'
+  | 'loadout'
+  | 'orbit';
 
 export function ControlGlyph({ kind, className = 'h-4 w-4' }: { kind: ControlKind } & GlyphProps) {
   const base = {
@@ -479,6 +454,13 @@ export function ControlGlyph({ kind, className = 'h-4 w-4' }: { kind: ControlKin
           <path d="M9,15 V19 M15,15 V19" strokeOpacity="0.55" />
         </svg>
       );
+    case 'bellows':
+      return (
+        <svg {...base}>
+          <path d="M3,12 L11,5 V19 Z" fill="currentColor" fillOpacity="0.25" />
+          <path d="M11,10 H16 M11,14 H20 M16,6 L21,12 L16,18" />
+        </svg>
+      );
     case 'pause':
       return (
         <svg {...base}>
@@ -511,6 +493,7 @@ export function ControlGlyph({ kind, className = 'h-4 w-4' }: { kind: ControlKin
         </svg>
       );
     case 'ok':
+    case 'check':
       return (
         <svg {...base}>
           <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="currentColor" fillOpacity="0.15" />
@@ -570,6 +553,94 @@ export function ControlGlyph({ kind, className = 'h-4 w-4' }: { kind: ControlKin
       return (
         <svg {...base}>
           <path d="M12,17 V5 M7,10 L12,5 L17,10 M4,20 H20" />
+        </svg>
+      );
+    case 'module':
+      return (
+        <svg {...base}>
+          <polygon points="12,3 21,12 12,21 3,12" fill="currentColor" fillOpacity="0.2" />
+          <rect x="9.5" y="9.5" width="5" height="5" />
+        </svg>
+      );
+    case 'help':
+      return (
+        <svg {...base}>
+          <path d="M9,9 A3,3 0 1,1 14,11.5 C12.5,12.5 12,13.5 12,15" />
+          <circle cx="12" cy="19" r="0.8" fill="currentColor" />
+        </svg>
+      );
+    case 'audio':
+      return (
+        <svg {...base}>
+          <polygon points="4,9 9,9 14,4 14,20 9,15 4,15" fill="currentColor" fillOpacity="0.2" />
+          <path d="M17,8 C19,10 19,14 17,16 M20,5 C23,9 23,15 20,19" />
+        </svg>
+      );
+    case 'mute':
+      return (
+        <svg {...base}>
+          <polygon points="4,9 9,9 14,4 14,20 9,15 4,15" fill="currentColor" fillOpacity="0.2" />
+          <path d="M17,9 L22,15 M22,9 L17,15" />
+        </svg>
+      );
+    case 'settings':
+      return (
+        <svg {...base}>
+          <circle cx="12" cy="12" r="3.5" />
+          <path d="M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M5,5 L7,7 M17,17 L19,19 M19,5 L17,7 M7,17 L5,19" />
+        </svg>
+      );
+    case 'expand':
+      return (
+        <svg {...base}>
+          <path d="M14,4 H20 V10 M20,4 L13,11 M10,20 H4 V14 M4,20 L11,13" />
+        </svg>
+      );
+    case 'close':
+      return (
+        <svg {...base}>
+          <path d="M6,6 L18,18 M18,6 L6,18" />
+        </svg>
+      );
+    case 'event':
+      return (
+        <svg {...base}>
+          <polygon points="12,3 21,12 12,21 3,12" fill="currentColor" fillOpacity="0.2" />
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+        </svg>
+      );
+    case 'overtime':
+      return (
+        <svg {...base}>
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12,7 V12 L15.5,14" />
+        </svg>
+      );
+    case 'arrowRight':
+      return (
+        <svg {...base}>
+          <path d="M5,12 H19 M13,6 L19,12 L13,18" />
+        </svg>
+      );
+    case 'reset':
+      return (
+        <svg {...base}>
+          <path d="M4,12 A8,8 0 1,1 7,18.2" />
+          <path d="M4,6 V12 H10" />
+        </svg>
+      );
+    case 'loadout':
+      return (
+        <svg {...base}>
+          <path d="M4,7 H20 M4,12 H14 M4,17 H17" />
+          <circle cx="18" cy="12" r="1.5" fill="currentColor" />
+        </svg>
+      );
+    case 'orbit':
+      return (
+        <svg {...base}>
+          <circle cx="12" cy="12" r="3.5" fill="currentColor" fillOpacity="0.28" />
+          <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-20 12 12)" />
         </svg>
       );
   }

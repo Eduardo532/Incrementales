@@ -1,266 +1,77 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { NumberNotation } from '../../../core/contracts';
 import { BigNum, formatBigNum } from '../../../core/math/bigNum';
-import forgeHearthBg from '../assets/forge-hearth-bg.webp';
+import { formatDuration } from '../../../core/math/formatters';
 import { ControlGlyph, MachineGlyph, ResourceGlyph } from '../assets/FoundryIcons';
+import {
+  BELLOWS_DURATION_E1_3,
+  BELLOWS_MULT_E1_3,
+  FORGE_BASE_IRON,
+  GREEN_CIRCUIT_MAX_OC,
+  PURGE_VALVE_MIN_SLAG_PCT,
+  TUTORIAL_MIN_IRON_FOR_EXTRACTOR,
+  VENT_VALVE_DELTA_C,
+  VENT_VALVE_MIN_TEMP_C,
+} from '../data/constants';
 import { FOUNDRY_MACHINES, type MachineDef } from '../data/machines';
-import { RESOURCE_BY_ID, STAGE_NAMES, type ResourceId } from '../data/resources';
-import { getMachineCost, getMaxAffordableMachine } from '../logic/plantSolver';
+import { FOUNDRY_MODULES, MODULE_BY_ID, type ModuleId } from '../data/modules';
+import { RESOURCE_BY_ID, type ResourceId } from '../data/resources';
+import { TECH_BY_ID } from '../data/techTree';
+import { getMachineEtaSeconds } from '../logic/objectives';
+import {
+  getCrucibleMode,
+  getMachineCost,
+  getMaxAffordableMachine,
+  getModuleSlotsForStage,
+} from '../logic/plantSolver';
 import type {
   BuyQuantity,
   FoundrySerializedState,
+  OrbitalPriority,
   OverclockLevel,
   PlantEvaluation,
+  TutorialStep,
 } from '../logic/types';
+import { FoundryCanvas } from './FoundryCanvas';
 
-const BUY_QTYS: BuyQuantity[] = [1, 10, 25, 'max'];
+const BUY_QTYS: BuyQuantity[] = [1, 10, 'max'];
 const OC_LEVELS: OverclockLevel[] = [0.5, 1, 1.5, 2];
 
-const MACHINE_CODE: Record<string, string> = Object.fromEntries(
-  FOUNDRY_MACHINES.map((m, idx) => [m.id, `M-${String(idx + 1).padStart(2, '0')}`]),
-);
-
-function formatShortName(name: string): string {
-  return name.length > 24 ? `${name.slice(0, 23)}…` : name;
-}
-
-function StageFlowSchematic({
-  stage,
-  machines,
-  state,
-  evaluation,
-  selectedId,
-  onSelect,
-}: {
-  stage: number;
-  machines: readonly MachineDef[];
-  state: FoundrySerializedState;
-  evaluation: PlantEvaluation;
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-}) {
-  const ownedMachines = state.machines;
-  const layout = useMemo(() => {
-    const col0: MachineDef[] = [];
-    const col1: MachineDef[] = [];
-    const col2: MachineDef[] = [];
-
-    for (const m of machines) {
-      const hasIn = Object.keys(m.inputs).length > 0;
-      const hasOut = Object.keys(m.outputs).length > 0;
-      if (m.storageBonus || (m.heatLoad < 0 && !hasOut)) {
-        col2.push(m);
-      } else if (!hasIn && (hasOut || m.powerMw > 0)) {
-        col0.push(m);
-      } else if (m.outputs.science && Object.keys(m.outputs).length === 1 && m.id !== 'droneHub') {
-        col2.push(m);
-      } else if (hasIn && hasOut) {
-        col1.push(m);
-      } else if (m.powerMw > 0) {
-        col0.push(m);
-      } else {
-        col2.push(m);
-      }
-    }
-
-    // Rebalancear si col1 queda vacía
-    const columns = [col0, col1, col2];
-    const maxRows = Math.max(1, ...columns.map((c) => c.length));
-    const nodeW = 192;
-    const nodeH = 46;
-    const rowGap = 16;
-    const padY = 18;
-    const height = Math.max(142, padY * 2 + maxRows * nodeH + (maxRows - 1) * rowGap);
-    const colX = [16, 244, 472];
-
-    const pos = new Map<string, { x: number; y: number; cx: number; cy: number; m: MachineDef }>();
-    columns.forEach((col, cIdx) => {
-      if (col.length === 0) return;
-      const colHeight = col.length * nodeH + (col.length - 1) * rowGap;
-      const startY = (height - colHeight) / 2;
-      col.forEach((m, rIdx) => {
-        const x = colX[cIdx]!;
-        const y = startY + rIdx * (nodeH + rowGap);
-        pos.set(m.id, { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2, m });
-      });
-    });
-
-    interface Edge {
-      id: string;
-      from: string;
-      to: string;
-      x1: number;
-      y1: number;
-      x2: number;
-      y2: number;
-      color: string;
-      active: boolean;
-      label: string;
-    }
-
-    const edges: Edge[] = [];
-    for (const src of machines) {
-      const p1 = pos.get(src.id);
-      if (!p1) continue;
-      for (const dst of machines) {
-        if (src.id === dst.id) continue;
-        const p2 = pos.get(dst.id);
-        if (!p2) continue;
-
-        let sharedRes: ResourceId | null = null;
-        for (const key of Object.keys(src.outputs) as ResourceId[]) {
-          if (dst.inputs[key]) {
-            sharedRes = key;
-            break;
-          }
-        }
-        if (!sharedRes && src.slagPerSec && dst.inputs.slag) {
-          sharedRes = 'slag';
-        }
-        if (!sharedRes) continue;
-
-        const srcOwned = ownedMachines[src.id] ?? 0;
-        const dstOwned = ownedMachines[dst.id] ?? 0;
-        const active = srcOwned > 0 && dstOwned > 0;
-        const sameCol = Math.abs(p1.x - p2.x) < 10;
-        const goRight = p1.x < p2.x;
-        const x1 = sameCol ? p1.x + nodeW : goRight ? p1.x + nodeW : p1.x;
-        const x2 = sameCol ? p2.x + nodeW : goRight ? p2.x : p2.x + nodeW;
-        edges.push({
-          id: `${src.id}-${dst.id}-${sharedRes}`,
-          from: src.id,
-          to: dst.id,
-          x1,
-          y1: p1.cy,
-          x2,
-          y2: p2.cy,
-          color: RESOURCE_BY_ID[sharedRes].color,
-          active,
-          label: RESOURCE_BY_ID[sharedRes].short,
-        });
-      }
-    }
-
-    // Si una etapa no tiene conexiones internas (ej. soporte), conectar al bus térmico/energético central
-    if (edges.length === 0 && machines.length > 1) {
-      const first = pos.get(machines[0]!.id)!;
-      for (let i = 1; i < machines.length; i += 1) {
-        const next = pos.get(machines[i]!.id)!;
-        edges.push({
-          id: `bus-${machines[i]!.id}`,
-          from: machines[0]!.id,
-          to: machines[i]!.id,
-          x1: first.cx,
-          y1: first.y + nodeH,
-          x2: next.cx,
-          y2: next.y,
-          color: '#38BDF8',
-          active: (ownedMachines[machines[i]!.id] ?? 0) > 0,
-          label: 'BUS',
-        });
-      }
-    }
-
-    return { pos, edges, height, nodeW, nodeH };
-  }, [machines, ownedMachines]);
-
-  return (
-    <div className="if-blueprint-grid if-plate-sm overflow-hidden p-2">
-      <div className="mb-1.5 flex items-center justify-between px-1 font-mono text-[9px] tracking-[0.18em] text-[var(--if-coolant)]/85">
-        <span>ESQUEMA DE FLUJO · E{stage}</span>
-        <span className="text-[var(--if-text-muted)]">HAZ CLIC EN UN NODO</span>
-      </div>
-      <svg
-        viewBox={`0 0 680 ${layout.height}`}
-        className="h-auto w-full select-none"
-        role="img"
-        aria-label={`Diagrama conectado de la etapa ${stage}`}
-      >
-        {/* Conductos animados */}
-        {layout.edges.map((e) => {
-          const isSameX = Math.abs(e.x1 - e.x2) < 4;
-          const midX = isSameX ? Math.min(672, e.x1 + 22) : (e.x1 + e.x2) / 2;
-          const d = `M ${e.x1} ${e.y1} C ${midX} ${e.y1}, ${midX} ${e.y2}, ${e.x2} ${e.y2}`;
-          return (
-            <g key={e.id}>
-              <path d={d} fill="none" stroke="#232a36" strokeWidth="5" strokeLinecap="butt" />
-              <path
-                d={d}
-                fill="none"
-                stroke={e.color}
-                strokeWidth={e.active ? 2.4 : 1.3}
-                strokeOpacity={e.active ? 0.95 : 0.35}
-                className={e.active ? 'if-conduit-flow' : undefined}
-              />
-            </g>
-          );
-        })}
-
-        {/* Nodos de maquinaria */}
-        {machines.map((m) => {
-          const p = layout.pos.get(m.id);
-          if (!p) return null;
-          const owned = state.machines[m.id] ?? 0;
-          const locked = Boolean(m.techRequired && !state.unlockedTechs.includes(m.techRequired));
-          const diag = evaluation.machineDiagnostics[m.id]!;
-          const isSel = selectedId === m.id;
-          const strokeColor = isSel
-            ? '#FF944D'
-            : locked
-              ? '#334155'
-              : diag.status === 'overheated' || diag.status === 'low_power'
-                ? '#EF4444'
-                : diag.status === 'no_input' || diag.status === 'slag_clog'
-                  ? '#FACC15'
-                  : owned > 0
-                    ? '#22C55E'
-                    : '#475569';
-          return (
-            <g
-              key={m.id}
-              transform={`translate(${p.x} ${p.y})`}
-              className="cursor-pointer"
-              onClick={() => onSelect(m.id)}
-            >
-              <polygon
-                points={`0,6 6,0 ${layout.nodeW - 6},0 ${layout.nodeW},6 ${layout.nodeW},${layout.nodeH - 6} ${layout.nodeW - 6},${layout.nodeH} 6,${layout.nodeH} 0,${layout.nodeH - 6}`}
-                fill={isSel ? '#27201b' : '#161b23'}
-                stroke={strokeColor}
-                strokeWidth={isSel ? 2.2 : 1.4}
-              />
-              <rect
-                x="7"
-                y="8"
-                width="6"
-                height="6"
-                fill={strokeColor}
-                opacity={locked ? 0.35 : 1}
-              />
-              <text
-                x="18"
-                y="14.5"
-                fill="#94a3b8"
-                fontSize="8.5"
-                fontFamily="JetBrains Mono, monospace"
-              >
-                {MACHINE_CODE[m.id]} · x{owned}
-              </text>
-              <text
-                x="8"
-                y="33"
-                fill={locked ? '#64748b' : '#f2f4f7'}
-                fontSize="11.5"
-                fontWeight="700"
-                fontFamily="Barlow Condensed, sans-serif"
-              >
-                {formatShortName(m.name).toUpperCase()}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
+function getTutorialText(step: TutorialStep, iron: number): { title: string; body: string } {
+  switch (step) {
+    case 1:
+      return {
+        title: 'TUTORIAL · PASO 1 / 6',
+        body: `Pulsa el crisol para forjar tus primeros lingotes de Hierro (${Math.max(0, TUTORIAL_MIN_IRON_FOR_EXTRACTOR - Math.floor(iron))} Fe restantes).`,
+      };
+    case 2:
+      return {
+        title: 'TUTORIAL · PASO 2 / 6',
+        body: 'Construye tu primer Extractor para producir Mineral sin clicar.',
+      };
+    case 3:
+      return {
+        title: 'TUTORIAL · PASO 3 / 6',
+        body: 'Añade una Carbonera y un Alto Horno para automatizar el Hierro y desbloquear el Soplo de Fuelle.',
+      };
+    case 4:
+      return {
+        title: 'TUTORIAL · PASO 4 / 6',
+        body: 'Abre I+D e investiga tu primera mejora de fundición.',
+      };
+    case 5:
+      return {
+        title: 'TUTORIAL · PASO 5 / 6',
+        body: 'Entre 42°C y 78°C la planta rinde +18%. Vigila la escoria: podrás reciclarla en Etapa 2.',
+      };
+    case 6:
+      return {
+        title: 'TUTORIAL · PASO 6 / 6',
+        body: '¡Etapa 2 abierta! Usa Contratos para convertir excedentes en Ciencia.',
+      };
+    default:
+      return { title: '', body: '' };
+  }
 }
 
 export function PlantView({
@@ -268,479 +79,573 @@ export function PlantView({
   evaluation,
   buyQty,
   notation,
+  reducedMotion,
+  compactMobile = false,
   onSetBuyQty,
-  onPress,
+  onTriggerCrucible,
+  onVentHeat,
+  onPurgeSlag,
   onBuyMachine,
   onSetOverclock,
   onToggleMachine,
+  onEquipModule,
+  onUnequipModule,
+  onUseLoadout,
+  onSaveLoadout,
+  onOrbitalPriority,
+  onJumpToTech,
+  onSkipTutorial,
 }: {
   state: FoundrySerializedState;
   evaluation: PlantEvaluation;
   buyQty: BuyQuantity;
   notation: NumberNotation;
+  reducedMotion: boolean;
+  compactMobile?: boolean;
   onSetBuyQty: (q: BuyQuantity) => void;
-  onPress: (r: 'ore' | 'fuel' | 'iron') => void;
+  onTriggerCrucible: () => void;
+  onVentHeat: () => void;
+  onPurgeSlag: () => void;
   onBuyMachine: (id: string) => void;
   onSetOverclock: (id: string, oc: OverclockLevel) => void;
   onToggleMachine: (id: string) => void;
+  onEquipModule: (machineId: string, modId: ModuleId) => void;
+  onUnequipModule: (machineId: string, slotIndex: number) => void;
+  onUseLoadout: (id: string) => void;
+  onSaveLoadout: (name: string) => void;
+  onOrbitalPriority: (p: OrbitalPriority) => void;
+  onJumpToTech: (techId: string) => void;
+  onSkipTutorial: () => void;
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [strikePulse, setStrikePulse] = useState(0);
+  const [pulseSignal, setPulseSignal] = useState<{
+    id: number;
+    text: string;
+    color: string;
+  } | null>(null);
+  const [modulePickerFor, setModulePickerFor] = useState<string | null>(null);
+  const [loadoutName, setLoadoutName] = useState('');
+  const [showSaveLoadout, setShowSaveLoadout] = useState(false);
 
-  const stages = [1, 2, 3, 4, 5, 6].filter(
-    (s) =>
-      s <= state.currentStage ||
-      FOUNDRY_MACHINES.some((m) => m.stage === s && (state.machines[m.id] ?? 0) > 0),
+  const crucibleMode = getCrucibleMode(state);
+  const iron = BigNum.from(state.resources.iron ?? '0').toNumber();
+  const hasAnyMachine = evaluation.totalMachinesOwned > 0;
+  const showDock =
+    hasAnyMachine ||
+    iron >= TUTORIAL_MIN_IRON_FOR_EXTRACTOR ||
+    state.tutorialSkipped ||
+    state.currentStage >= 2;
+  const showVentValve =
+    evaluation.earthTempC > VENT_VALVE_MIN_TEMP_C || evaluation.orbitTempC > VENT_VALVE_MIN_TEMP_C;
+  const showPurgeValve = evaluation.slagPercent > PURGE_VALVE_MIN_SLAG_PCT;
+  const moduleSlots = getModuleSlotsForStage(state.currentStage);
+  const showLoadouts = state.currentStage >= 3 || state.reforgeCount > 0;
+
+  const forgeGain =
+    FORGE_BASE_IRON *
+    (state.unlockedTechs.includes('met_manual_press') ? 2 : 1) *
+    (state.unlockedReforgeUpgrades.includes('rf_output_1') ? 1.5 : 1);
+  const bellowsBonusPct = Math.round(
+    (evaluation.bellowsMult > 1 ? evaluation.bellowsMult - 1 : BELLOWS_MULT_E1_3 - 1) * 100,
   );
 
-  const handleManualPress = (r: 'ore' | 'fuel' | 'iron') => {
-    setStrikePulse((n) => n + 1);
-    onPress(r);
+  const handleCrucible = () => {
+    const label =
+      crucibleMode === 'forge'
+        ? `+${forgeGain} Fe`
+        : crucibleMode === 'bellows'
+          ? `SOPLO +${Math.round((BELLOWS_MULT_E1_3 - 1) * 100)}%`
+          : 'PULSO ACTIVO';
+    setPulseSignal({
+      id: Date.now() + Math.random(),
+      text: label,
+      color: crucibleMode === 'forge' ? '#FFB347' : '#4ADE80',
+    });
+    onTriggerCrucible();
   };
 
-  const handleSelectSchematicNode = (id: string) => {
-    setSelectedId(id);
-    const el = document.getElementById(`if-machine-${id}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  // Filtrar máquinas reveladas: en E1 inicial solo muestra Extractor hasta comprarlo
+  const visibleMachines: MachineDef[] = FOUNDRY_MACHINES.filter((m) => {
+    if (!hasAnyMachine && state.currentStage === 1 && !state.tutorialSkipped) {
+      return m.id === 'mineExtractor';
     }
-  };
+    if (m.stage <= state.currentStage) return true;
+    if ((state.machines[m.id] ?? 0) > 0) return true;
+    if (m.techRequired && state.unlockedTechs.includes(m.techRequired)) return true;
+    return false;
+  });
 
-  const heatGlowOpacity = Math.min(1, 0.35 + (evaluation.earthTempC - 20) / 140);
+  const tutorialInfo = getTutorialText(state.tutorialStep, iron);
 
   return (
-    <div className="space-y-6">
-      {/* Cámara interactiva de prensa hidráulica y forja manual */}
-      <section className="if-plate if-rivets relative overflow-hidden p-4">
-        <img
-          src={forgeHearthBg}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101318] via-[#12161d]/75 to-[#12161d]/85"
-        />
+    <div className="space-y-4">
+      {/* Ventana Viva Canvas 2D */}
+      <FoundryCanvas
+        state={state}
+        evaluation={evaluation}
+        compactMobile={compactMobile}
+        reducedMotion={reducedMotion}
+        pulseSignal={pulseSignal}
+        onCrucibleClick={handleCrucible}
+        onOrbitalPriorityChange={onOrbitalPriority}
+      />
 
-        <div className="relative space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="font-mono text-[9px] tracking-[0.2em] text-[var(--if-accent-hot)]">
-                CÁMARA HYD-01 // OPERACIÓN MANUAL
-              </p>
-              <h2 className="if-display text-2xl font-bold leading-none text-[var(--if-text)]">
-                PRENSA HIDRÁULICA Y CRISOL
-              </h2>
-            </div>
-            <div className="if-recess px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums text-[var(--if-accent-hot)]">
-              Prensados: {state.manualPresses}
-            </div>
-          </div>
-
-          {/* Mecanismo visual SVG de prensa hidráulica reactiva al calor */}
-          <div className="if-recess relative overflow-hidden px-2 py-1">
-            <svg viewBox="0 0 600 92" className="h-[74px] w-full" aria-hidden="true">
-              {/* Marco estructural */}
-              <rect x="0" y="76" width="600" height="16" fill="#1b212a" />
-              <line x1="0" y1="76" x2="600" y2="76" stroke="#334155" strokeWidth="2" />
-              {/* Vigas laterales */}
-              <rect x="200" y="8" width="16" height="68" fill="#252c36" stroke="#475569" />
-              <rect x="384" y="8" width="16" height="68" fill="#252c36" stroke="#475569" />
-              <rect x="190" y="4" width="220" height="12" fill="#2a3340" stroke="#64748b" />
-              {/* Tolva mineral izquierda y conducto carbón derecha */}
-              <path
-                d="M 30 14 L 105 14 L 130 56 L 200 56"
-                fill="none"
-                stroke="#64748b"
-                strokeWidth="6"
-              />
-              <path
-                d="M 30 14 L 105 14 L 130 56 L 200 56"
-                fill="none"
-                stroke="#A7B0BF"
-                strokeWidth="2"
-                className="if-conduit-slow"
-              />
-              <path
-                d="M 570 14 L 495 14 L 470 56 L 400 56"
-                fill="none"
-                stroke="#52525b"
-                strokeWidth="6"
-              />
-              <path
-                d="M 570 14 L 495 14 L 470 56 L 400 56"
-                fill="none"
-                stroke="#FACC15"
-                strokeWidth="2"
-                className="if-conduit-slow"
-              />
-
-              {/* Crisol incandescente */}
-              <rect
-                x="248"
-                y="62"
-                width="104"
-                height="14"
-                fill="#FF6B1A"
-                fillOpacity={heatGlowOpacity}
-                className="if-ember-glow"
-              />
-              <ellipse
-                cx="300"
-                cy="66"
-                rx="82"
-                ry="16"
-                fill="#FF6B1A"
-                fillOpacity={heatGlowOpacity * 0.25}
-              />
-
-              {/* Pistón móvil que golpea al presionar */}
-              <g key={strikePulse} className={strikePulse > 0 ? 'if-piston-anim' : undefined}>
-                <rect x="288" y="16" width="24" height="24" fill="#64748b" />
-                <rect
-                  x="252"
-                  y="36"
-                  width="96"
-                  height="14"
-                  fill="#334155"
-                  stroke="#94a3b8"
-                  strokeWidth="1.5"
-                />
-                <rect x="260" y="47" width="80" height="3" fill="#FF944D" opacity="0.85" />
-              </g>
-
-              {/* Chispas controladas tras cada prensado */}
-              {strikePulse > 0 ? (
-                <g key={`sp-${strikePulse}`}>
-                  <circle
-                    cx="264"
-                    cy="62"
-                    r="2.4"
-                    fill="#FDE047"
-                    className="if-spark"
-                    style={{ '--sx': '-26px', '--sy': '-24px' } as React.CSSProperties}
-                  />
-                  <circle
-                    cx="282"
-                    cy="64"
-                    r="2"
-                    fill="#FF6B1A"
-                    className="if-spark"
-                    style={{ '--sx': '-12px', '--sy': '-32px' } as React.CSSProperties}
-                  />
-                  <circle
-                    cx="320"
-                    cy="64"
-                    r="2.2"
-                    fill="#FF944D"
-                    className="if-spark"
-                    style={{ '--sx': '18px', '--sy': '-28px' } as React.CSSProperties}
-                  />
-                  <circle
-                    cx="336"
-                    cy="62"
-                    r="2"
-                    fill="#FDE047"
-                    className="if-spark"
-                    style={{ '--sx': '30px', '--sy': '-20px' } as React.CSSProperties}
-                  />
-                </g>
-              ) : null}
-            </svg>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1.45fr]">
-            <button
-              type="button"
-              onClick={() => handleManualPress('ore')}
-              className="if-switch inline-flex min-h-[46px] items-center justify-center gap-2 px-3 text-xs font-semibold text-[var(--if-text)] cursor-pointer"
-            >
-              <ResourceGlyph id="ore" className="h-4 w-4 text-[#A7B0BF]" />
-              <span>Extraer Mineral</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleManualPress('fuel')}
-              className="if-switch inline-flex min-h-[46px] items-center justify-center gap-2 px-3 text-xs font-semibold text-[var(--if-text)] cursor-pointer"
-            >
-              <ResourceGlyph id="fuel" className="h-4 w-4 text-[#FACC15]" />
-              <span>Cargar Carbón</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleManualPress('iron')}
-              className="if-actuator inline-flex min-h-[46px] items-center justify-center gap-1.5 px-2.5 text-[11px] font-bold tracking-wide whitespace-nowrap cursor-pointer"
-            >
-              <ControlGlyph kind="press" className="h-4 w-4 shrink-0" />
-              <span>Prensar Hierro (-2 MIN, -1 CRB)</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Cabecera de plano y banco selector de cantidad */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--if-border-strong)] pb-2">
-        <div>
-          <p className="font-mono text-[9px] tracking-[0.2em] text-[var(--if-coolant)]">
-            TOPOLOGÍA DE PRODUCCIÓN
-          </p>
-          <h2 className="if-display text-2xl font-bold leading-none">
-            PLANO ESQUEMÁTICO DE PLANTA
-          </h2>
-        </div>
-        <div
-          className="if-recess flex items-center gap-1 p-1"
-          role="group"
-          aria-label="Cantidad de compra"
+      {/* Actuador único evolutivo + Válvulas contextuales */}
+      <div
+        className={`flex flex-wrap items-center gap-2 ${
+          !showDock ? 'justify-center' : 'justify-start'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={handleCrucible}
+          className={`if-actuator inline-flex min-h-[48px] items-center justify-center gap-2 px-5 text-sm font-bold tracking-wide cursor-pointer ${
+            compactMobile ? 'w-full' : !showDock ? 'min-w-[260px]' : ''
+          }`}
         >
-          {BUY_QTYS.map((q) => (
-            <button
-              key={String(q)}
-              type="button"
-              aria-pressed={buyQty === q}
-              onClick={() => onSetBuyQty(q)}
-              className={`min-h-[36px] px-3 font-mono text-xs font-bold cursor-pointer transition-colors ${
-                buyQty === q
-                  ? 'bg-[var(--if-accent)] text-[#101216]'
-                  : 'text-[var(--if-text-muted)] hover:text-[var(--if-text)]'
-              }`}
-            >
-              {q === 'max' ? 'MAX' : `×${q}`}
-            </button>
-          ))}
-        </div>
+          <ControlGlyph
+            kind={crucibleMode === 'forge' ? 'press' : 'bellows'}
+            className="h-4 w-4 shrink-0"
+          />
+          <span>
+            {crucibleMode === 'forge'
+              ? `FORJAR HIERRO (+${forgeGain} Fe)`
+              : crucibleMode === 'bellows'
+                ? evaluation.bellowsActive
+                  ? `SOPLO ACTIVO (+${bellowsBonusPct}% · ${Math.ceil(state.bellowsRemainingSec)}s)`
+                  : `SOPLO DE FUELLE (+${Math.round((BELLOWS_MULT_E1_3 - 1) * 100)}% vel. · ${BELLOWS_DURATION_E1_3 + (state.unlockedTechs.includes('met_manual_press') ? 2 : 0)} s)`
+                : evaluation.bellowsActive
+                  ? `PULSO ACTIVO (+${bellowsBonusPct}% · ${Math.ceil(state.bellowsRemainingSec)}s)`
+                  : 'PULSO MAGNÉTICO (+vel. · 10 s)'}
+          </span>
+        </button>
+
+        {showVentValve ? (
+          <button
+            type="button"
+            onClick={onVentHeat}
+            className="if-switch inline-flex min-h-[44px] items-center gap-1.5 border-[#38BDF8]/60 px-3 text-xs font-semibold text-[#7DD3FC] cursor-pointer"
+          >
+            <ControlGlyph kind="vent" className="h-4 w-4 text-[#38BDF8]" />
+            <span>Purgar -{VENT_VALVE_DELTA_C}°C</span>
+          </button>
+        ) : null}
+
+        {showPurgeValve ? (
+          <button
+            type="button"
+            onClick={onPurgeSlag}
+            className="if-switch inline-flex min-h-[44px] items-center gap-1.5 border-[#FACC15]/60 px-3 text-xs font-semibold text-[#FDE047] cursor-pointer"
+          >
+            <ControlGlyph kind="purge" className="h-4 w-4 text-[#FACC15]" />
+            <span>Limpiar ESC</span>
+          </button>
+        ) : null}
       </div>
 
-      {/* Sectores industriales por Etapa */}
-      {stages.map((stage) => {
-        const list = FOUNDRY_MACHINES.filter((m) => m.stage === stage);
-        return (
-          <section key={stage} className="space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="h-[2px] w-4 bg-[var(--if-coolant)]" aria-hidden="true" />
-              <h3 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-[var(--if-coolant)]">
-                {STAGE_NAMES[stage]}
-              </h3>
-              <span className="h-[1px] flex-1 bg-[var(--if-border)]" aria-hidden="true" />
-            </div>
+      {!showDock && !hasAnyMachine ? (
+        <p className="text-center text-xs text-[var(--if-text-muted)]">
+          Un solo control manual · Se transformará en &quot;Soplo de Fuelle&quot; al automatizar la
+          línea.
+        </p>
+      ) : null}
 
-            {/* Esquema interactivo con tuberías animadas */}
-            <StageFlowSchematic
-              stage={stage}
-              machines={list}
-              state={state}
-              evaluation={evaluation}
-              selectedId={selectedId}
-              onSelect={handleSelectSchematicNode}
-            />
+      {/* Tarjeta no bloqueante del Tutorial interactivo (6 pasos) */}
+      {!state.tutorialSkipped && state.tutorialStep !== 'done' ? (
+        <div className="mx-auto max-w-lg rounded-md border border-[#38BDF8]/70 bg-[#131924] p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[10px] font-bold tracking-wider text-[#38BDF8]">
+              {tutorialInfo.title}
+            </span>
+            <button
+              type="button"
+              onClick={onSkipTutorial}
+              className="font-mono text-[10px] text-[var(--if-text-muted)] hover:text-[var(--if-text)] underline cursor-pointer"
+            >
+              Saltar tutorial
+            </button>
+          </div>
+          <p className="mt-1.5 text-xs font-medium leading-snug text-[var(--if-text)]">
+            {tutorialInfo.body}
+          </p>
+          <p className="mt-1.5 font-mono text-[10px] text-[#4ADE80]">
+            Sin esperas · Cero botones duplicados
+          </p>
+        </div>
+      ) : null}
 
-            {/* Placas de maquinaria biseladas */}
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {list.map((m) => {
-                const locked = Boolean(
-                  m.techRequired && !state.unlockedTechs.includes(m.techRequired),
-                );
-                const owned = state.machines[m.id] ?? 0;
-                const diag = evaluation.machineDiagnostics[m.id]!;
-                const countToBuy =
-                  buyQty === 'max' ? Math.max(1, getMaxAffordableMachine(state, m.id)) : buyQty;
-                const cost = getMachineCost(state, m.id, countToBuy);
-                const balance = BigNum.from(state.resources[m.costResource] ?? '0');
-                const compactBlocked = state.activeChallengeId === 'compact-plant' && owned >= 6;
-                const canBuy =
-                  !locked &&
-                  !compactBlocked &&
-                  balance.gte(cost) &&
-                  (buyQty !== 'max' || getMaxAffordableMachine(state, m.id) > 0);
-                const isSelected = selectedId === m.id;
+      {/* Muelle de Máquinas (Unfolding) */}
+      {showDock ? (
+        <section aria-label="Muelle de máquinas" className="space-y-3 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--if-border)] pb-2">
+            <h2 className="if-display text-xl font-bold tracking-wider text-[var(--if-text)]">
+              MUELLE DE MÁQUINAS · E{state.currentStage}
+            </h2>
 
-                const ledClass = locked
-                  ? 'if-led-idle'
-                  : diag.status === 'ok'
-                    ? 'if-led-ok'
-                    : diag.status === 'overheated' || diag.status === 'low_power'
-                      ? 'if-led-danger'
-                      : diag.status === 'no_input' || diag.status === 'slag_clog'
-                        ? 'if-led-warn'
-                        : 'if-led-idle';
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* Loadouts 1 clic (E3+) */}
+              {showLoadouts ? (
+                <div
+                  className="flex flex-wrap items-center gap-1"
+                  role="group"
+                  aria-label="Loadouts"
+                >
+                  {state.loadouts.slice(0, 4).map((l) => (
+                    <button
+                      key={l.id}
+                      type="button"
+                      aria-pressed={state.activeLoadoutId === l.id}
+                      onClick={() => onUseLoadout(l.id)}
+                      className={`min-h-[34px] rounded border px-2 font-mono text-[10px] font-bold cursor-pointer ${
+                        state.activeLoadoutId === l.id
+                          ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#7DD3FC]'
+                          : 'border-[var(--if-border-strong)] bg-[var(--if-surface-2)] text-[var(--if-text-muted)] hover:text-[var(--if-text)]'
+                      }`}
+                    >
+                      {l.name}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setShowSaveLoadout((v) => !v)}
+                    className="if-switch min-h-[34px] px-2 font-mono text-[10px] font-bold text-[#7DD3FC] cursor-pointer"
+                    title="Guardar estado actual como preset"
+                  >
+                    + Guardar
+                  </button>
+                </div>
+              ) : null}
 
-                const statusTextClass =
-                  diag.status === 'ok'
-                    ? 'text-[#4ADE80]'
-                    : diag.status === 'overheated' || diag.status === 'low_power'
-                      ? 'text-[#FCA5A5]'
-                      : diag.status === 'no_input' || diag.status === 'slag_clog'
-                        ? 'text-[#FDE047]'
-                        : 'text-[var(--if-text-muted)]';
-
-                const inEntries = Object.entries(m.inputs) as Array<[ResourceId, number]>;
-                const outEntries = Object.entries(m.outputs) as Array<[ResourceId, number]>;
-
-                return (
-                  <article
-                    id={`if-machine-${m.id}`}
-                    key={m.id}
-                    className={`if-plate flex flex-col justify-between gap-2.5 p-3.5 transition-colors ${
-                      locked ? 'opacity-70' : ''
-                    } ${isSelected ? 'border-[var(--if-accent)]' : ''} ${
-                      !locked && (diag.status === 'overheated' || diag.status === 'low_power')
-                        ? 'if-danger-stripe'
-                        : ''
+              {/* Selector cantidad */}
+              <div
+                className="if-recess flex items-center gap-0.5 p-0.5"
+                role="group"
+                aria-label="Cantidad de compra"
+              >
+                {BUY_QTYS.map((q) => (
+                  <button
+                    key={String(q)}
+                    type="button"
+                    aria-pressed={buyQty === q}
+                    onClick={() => onSetBuyQty(q)}
+                    className={`min-h-[32px] rounded-xs px-2.5 font-mono text-[10px] font-bold cursor-pointer ${
+                      buyQty === q
+                        ? 'bg-[var(--if-accent)] text-[#0E1014]'
+                        : 'text-[var(--if-text-muted)] hover:text-[var(--if-text)]'
                     }`}
                   >
-                    <div className="space-y-2">
-                      {/* Encabezado serial + ventana de máquina */}
-                      <div className="flex items-start gap-2.5">
-                        <div
-                          className={`if-recess flex h-11 w-11 shrink-0 items-center justify-center ${
-                            locked
-                              ? 'text-[#64748b]'
-                              : owned > 0
-                                ? 'text-[var(--if-accent-hot)]'
-                                : 'text-[#94a3b8]'
-                          }`}
-                        >
-                          <MachineGlyph machineId={m.id} className="h-7 w-7" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[9px] tracking-[0.16em] text-[var(--if-text-muted)]">
-                              {MACHINE_CODE[m.id]}
-                            </span>
-                            <span
-                              className={`inline-flex items-center gap-1.5 font-mono text-[9px] font-semibold uppercase ${statusTextClass}`}
-                            >
-                              <span className={`if-led ${ledClass}`} aria-hidden="true" />
-                              {locked ? 'BLOQUEADO' : diag.statusLabel}
-                            </span>
-                          </div>
-                          <h4 className="if-display text-lg font-bold leading-tight text-[var(--if-text)]">
-                            {m.name}
-                          </h4>
-                          <p className="font-mono text-[10px] text-[var(--if-text-muted)]">
-                            {m.shortRole} · {m.zone === 'orbit' ? 'Órbita' : 'Tierra'} · Und:{' '}
-                            {owned}
-                          </p>
-                        </div>
+                    {q === 'max' ? 'MAX' : `×${q}`}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {showSaveLoadout ? (
+            <div className="if-recess flex flex-wrap items-center gap-2 p-2">
+              <input
+                type="text"
+                value={loadoutName}
+                onChange={(e) => setLoadoutName(e.target.value)}
+                placeholder="Nombre del loadout (ej. Órbita)"
+                maxLength={20}
+                className="min-h-[36px] flex-1 rounded border border-[var(--if-border-strong)] bg-[#161A22] px-2.5 text-xs text-[var(--if-text)] focus:border-[#38BDF8] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (loadoutName.trim()) {
+                    onSaveLoadout(loadoutName);
+                    setLoadoutName('');
+                    setShowSaveLoadout(false);
+                  }
+                }}
+                className="if-actuator min-h-[36px] px-3 text-xs font-bold cursor-pointer"
+              >
+                Guardar
+              </button>
+            </div>
+          ) : null}
+
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            {visibleMachines.map((m) => {
+              const locked = Boolean(
+                m.techRequired && !state.unlockedTechs.includes(m.techRequired),
+              );
+              const reqTech = m.techRequired ? TECH_BY_ID[m.techRequired] : null;
+              const owned = state.machines[m.id] ?? 0;
+              const diag = evaluation.machineDiagnostics[m.id]!;
+              const countToBuy =
+                buyQty === 'max' ? Math.max(1, getMaxAffordableMachine(state, m.id)) : buyQty;
+              const cost = getMachineCost(state, m.id, countToBuy);
+              const balance = BigNum.from(state.resources[m.costResource] ?? '0');
+              const compactBlocked = state.activeChallengeId === 'compact-plant' && owned >= 6;
+              const canBuy =
+                !locked &&
+                !compactBlocked &&
+                balance.gte(cost) &&
+                (buyQty !== 'max' || getMaxAffordableMachine(state, m.id) > 0);
+              const costFillPct = cost.gt(0)
+                ? Math.min(
+                    100,
+                    Math.round((balance.toNumber() / Math.max(1, cost.toNumber())) * 100),
+                  )
+                : 0;
+              const etaSec = canBuy ? 0 : getMachineEtaSeconds(state, evaluation, m.id, buyQty);
+
+              const inEntries = Object.entries(m.inputs) as Array<[ResourceId, number]>;
+              const outEntries = Object.entries(m.outputs) as Array<[ResourceId, number]>;
+              const installed = state.installedModules[m.id] ?? [];
+
+              const badgeStyle = locked
+                ? 'border-[var(--if-border)] bg-white/5 text-[var(--if-text-muted)]'
+                : diag.status === 'ok'
+                  ? 'border-[#22C55E]/50 bg-[#22C55E]/12 text-[#4ADE80]'
+                  : diag.status === 'overheated' ||
+                      diag.status === 'low_power' ||
+                      diag.status === 'no_input'
+                    ? 'border-[#EF4444]/60 bg-[#EF4444]/15 text-[#FCA5A5]'
+                    : diag.status === 'partial_input' ||
+                        diag.status === 'slag_clog' ||
+                        diag.status === 'orbital_cap'
+                      ? 'border-[#FACC15]/55 bg-[#FACC15]/12 text-[#FDE047]'
+                      : 'border-[var(--if-border)] bg-white/5 text-[var(--if-text-muted)]';
+
+              const cardBorder = locked
+                ? 'border-[var(--if-border)] opacity-80'
+                : diag.status === 'ok'
+                  ? 'border-[#22C55E]/40'
+                  : diag.status === 'partial_input' || diag.status === 'orbital_cap'
+                    ? 'border-[#FACC15]/55'
+                    : diag.status === 'overheated' || diag.status === 'low_power'
+                      ? 'if-danger-stripe border-[#EF4444]/65'
+                      : 'border-[var(--if-border)]';
+
+              return (
+                <article
+                  key={m.id}
+                  id={`if-machine-${m.id}`}
+                  className={`if-plate-sm flex flex-col justify-between gap-2.5 p-3 ${cardBorder}`}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-start gap-2.5">
+                      <div
+                        className={`if-recess flex h-10 w-10 shrink-0 items-center justify-center ${
+                          locked
+                            ? 'text-[#64748B]'
+                            : owned > 0
+                              ? 'text-[#FFB347]'
+                              : 'text-[#9AA7B8]'
+                        }`}
+                      >
+                        <MachineGlyph machineId={m.id} className="h-6 w-6" />
                       </div>
-
-                      <p className="text-[11px] leading-snug text-[var(--if-text-muted)]">
-                        {m.description}
-                      </p>
-
-                      {/* Tubería visual I/O con glifos */}
-                      {inEntries.length > 0 || outEntries.length > 0 ? (
-                        <div className="if-recess flex flex-wrap items-center gap-1.5 px-2 py-1.5 font-mono text-[10px]">
-                          {inEntries.length > 0 ? (
-                            inEntries.map(([resId, val]) => (
-                              <span
-                                key={`in-${resId}`}
-                                className="inline-flex items-center gap-1 text-[#FCA5A5]"
-                              >
-                                <ResourceGlyph id={resId} className="h-3 w-3" />-{val}{' '}
-                                {RESOURCE_BY_ID[resId].short}
-                              </span>
-                            ))
-                          ) : (
-                            <span className="text-[var(--if-text-muted)]">EXTRACCIÓN</span>
-                          )}
-                          <span className="text-[var(--if-coolant)]" aria-hidden="true">
-                            ▸
-                          </span>
-                          {outEntries.length > 0 ? (
-                            outEntries.map(([resId, val]) => (
-                              <span
-                                key={`out-${resId}`}
-                                className="inline-flex items-center gap-1 text-[#4ADE80]"
-                              >
-                                <ResourceGlyph id={resId} className="h-3 w-3" />+{val}{' '}
-                                {RESOURCE_BY_ID[resId].short}
-                              </span>
-                            ))
-                          ) : (
-                            <span className="text-[var(--if-coolant)]">INFRA</span>
-                          )}
-                          {m.slagPerSec ? (
-                            <span className="inline-flex items-center gap-1 text-[#FDE047]">
-                              · +{m.slagPerSec} ESC
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <h3 className="if-display truncate text-lg font-bold leading-none text-[var(--if-text)]">
+                            <span className="mr-1 font-mono text-[10px] text-[#FFB347]">
+                              {m.code}
                             </span>
-                          ) : null}
+                            {m.name}
+                          </h3>
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${badgeStyle}`}
+                          >
+                            {locked ? 'BLOQUEADO' : diag.statusLabel}
+                          </span>
                         </div>
-                      ) : null}
-
-                      {/* Sellos físicos MW / °C / Cap */}
-                      <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] text-[var(--if-text-muted)]">
-                        <span className="inline-flex items-center gap-1 text-[#7DD3FC]">
-                          <ControlGlyph kind="power" className="h-3 w-3" />
-                          {m.powerMw > 0 ? `+${m.powerMw}` : m.powerMw} MW
-                        </span>
-                        <span className={m.heatLoad > 0 ? 'text-[#FF944D]' : 'text-[#7DD3FC]'}>
-                          {m.heatLoad > 0 ? `+${m.heatLoad}` : m.heatLoad} °C
-                        </span>
-                        {m.storageBonus ? <span>+{m.storageBonus} CAP</span> : null}
+                        <p className="mt-1 font-mono text-[10px] tabular-nums text-[var(--if-text-muted)]">
+                          Und: {owned} · {m.heatLoad >= 0 ? `+${m.heatLoad}` : m.heatLoad}°C ·{' '}
+                          {m.powerMw >= 0 ? `+${m.powerMw}` : m.powerMw} MW
+                          {m.storageBonus ? ` · +${m.storageBonus} CAP` : ''}
+                          {m.orbitalCargoTonsPerSec ? ` · +${m.orbitalCargoTonsPerSec} t/s` : ''}
+                        </p>
                       </div>
                     </div>
 
-                    <div className="space-y-2 pt-1">
-                      {owned > 0 && !locked ? (
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--if-border)] pt-2">
-                          <button
-                            type="button"
-                            onClick={() => onToggleMachine(m.id)}
-                            className="if-switch inline-flex min-h-[34px] items-center gap-1.5 px-2.5 font-mono text-[10px] font-semibold cursor-pointer"
-                          >
-                            <ControlGlyph
-                              kind={diag.enabled ? 'pause' : 'play'}
-                              className="h-3 w-3"
-                            />
-                            {diag.enabled ? 'Pausar' : 'Reanudar'}
-                          </button>
-                          <div
-                            className="if-recess flex items-center gap-0.5 p-0.5"
-                            role="group"
-                            aria-label={`Overclock ${m.name}`}
-                          >
-                            {OC_LEVELS.map((lv) => (
+                    {/* Línea I/O */}
+                    {inEntries.length > 0 || outEntries.length > 0 ? (
+                      <div className="if-recess flex flex-wrap items-center gap-1.5 px-2 py-1 font-mono text-[10px]">
+                        {inEntries.length > 0 ? (
+                          inEntries.map(([resId, val]) => (
+                            <span
+                              key={`in-${resId}`}
+                              className="inline-flex items-center gap-1 text-[#FCA5A5]"
+                            >
+                              <ResourceGlyph id={resId} className="h-3 w-3" />-{val}{' '}
+                              {RESOURCE_BY_ID[resId].short}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-[var(--if-text-muted)]">EXTRACCIÓN</span>
+                        )}
+                        <span className="text-[#38BDF8]">▸</span>
+                        {outEntries.length > 0 ? (
+                          outEntries.map(([resId, val]) => (
+                            <span
+                              key={`out-${resId}`}
+                              className="inline-flex items-center gap-1 text-[#4ADE80]"
+                            >
+                              <ResourceGlyph id={resId} className="h-3 w-3" />+{val}{' '}
+                              {RESOURCE_BY_ID[resId].short}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-[#7DD3FC]">INFRA</span>
+                        )}
+                        {m.slagPerSec ? (
+                          <span className="text-[#FDE047]">· +{m.slagPerSec} ESC</span>
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    {/* Ranuras de Módulos (E3+: 1 ranura, E4+: 2 ranuras) */}
+                    {owned > 0 && moduleSlots > 0 && !locked ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {Array.from({ length: moduleSlots }).map((_, idx) => {
+                          const equippedId = installed[idx];
+                          if (equippedId) {
+                            const modDef = MODULE_BY_ID[equippedId];
+                            return (
+                              <button
+                                key={`${m.id}-slot-${idx}`}
+                                type="button"
+                                onClick={() => onUnequipModule(m.id, idx)}
+                                title="Clic para desmontar y devolver al inventario"
+                                className="inline-flex min-h-[28px] items-center gap-1 rounded border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-2 font-mono text-[10px] text-[#7DD3FC] cursor-pointer"
+                              >
+                                <ControlGlyph kind="module" className="h-3 w-3" />
+                                {modDef.shortLabel} ×
+                              </button>
+                            );
+                          }
+                          return (
+                            <button
+                              key={`${m.id}-slot-${idx}`}
+                              type="button"
+                              onClick={() =>
+                                setModulePickerFor((prev) => (prev === m.id ? null : m.id))
+                              }
+                              className="inline-flex min-h-[28px] items-center gap-1 rounded border border-dashed border-[var(--if-border-strong)] px-2 font-mono text-[10px] text-[var(--if-text-muted)] hover:border-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer"
+                            >
+                              <ControlGlyph kind="module" className="h-3 w-3" />
+                              Ranura libre [+]
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+
+                    {modulePickerFor === m.id ? (
+                      <div className="if-recess flex flex-wrap gap-1 p-1.5">
+                        {FOUNDRY_MODULES.map((mod) => {
+                          const avail = state.moduleInventory[mod.id] ?? 0;
+                          return (
+                            <button
+                              key={mod.id}
+                              type="button"
+                              disabled={avail <= 0}
+                              onClick={() => {
+                                onEquipModule(m.id, mod.id);
+                                setModulePickerFor(null);
+                              }}
+                              className="if-switch min-h-[30px] px-2 font-mono text-[10px] disabled:opacity-40 cursor-pointer"
+                            >
+                              {mod.shortLabel} ({avail})
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {/* Controles de marcha y CTA 4 estados */}
+                  <div className="space-y-2 pt-1">
+                    {owned > 0 && !locked ? (
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[var(--if-border)] pt-2">
+                        <button
+                          type="button"
+                          onClick={() => onToggleMachine(m.id)}
+                          className="if-switch inline-flex min-h-[32px] items-center gap-1 px-2 font-mono text-[10px] font-semibold cursor-pointer"
+                        >
+                          <ControlGlyph
+                            kind={diag.enabled ? 'pause' : 'play'}
+                            className="h-3 w-3"
+                          />
+                          {diag.enabled ? 'Pausar' : 'Activar'}
+                        </button>
+                        <div
+                          className="if-recess flex items-center gap-0.5 p-0.5"
+                          role="group"
+                          aria-label={`Overclock ${m.name}`}
+                        >
+                          {OC_LEVELS.map((lv) => {
+                            const disabled =
+                              (state.activeChallengeId === 'no-overclock' && lv > 1) ||
+                              (state.philosophy === 'green_circuit' && lv > GREEN_CIRCUIT_MAX_OC);
+                            return (
                               <button
                                 key={lv}
                                 type="button"
                                 aria-pressed={diag.overclock === lv}
-                                disabled={state.activeChallengeId === 'no-overclock' && lv > 1}
+                                disabled={disabled}
                                 onClick={() => onSetOverclock(m.id, lv)}
-                                className={`min-h-[30px] px-1.5 font-mono text-[10px] cursor-pointer disabled:opacity-35 ${
+                                className={`min-h-[28px] rounded-xs px-1.5 font-mono text-[10px] cursor-pointer disabled:opacity-35 ${
                                   diag.overclock === lv
-                                    ? 'bg-[var(--if-coolant)] font-bold text-[#06090F]'
+                                    ? 'bg-[#38BDF8] font-bold text-[#080B10]'
                                     : 'text-[var(--if-text-muted)]'
                                 }`}
                               >
                                 {Math.round(lv * 100)}%
                               </button>
-                            ))}
-                          </div>
+                            );
+                          })}
                         </div>
-                      ) : null}
+                      </div>
+                    ) : null}
 
+                    {locked && reqTech ? (
+                      <button
+                        type="button"
+                        onClick={() => onJumpToTech(reqTech.id)}
+                        className="if-switch flex min-h-[44px] w-full items-center justify-between gap-2 px-3 font-mono text-[11px] text-[#7DD3FC] cursor-pointer"
+                      >
+                        <span className="truncate">Requiere: {reqTech.label}</span>
+                        <span className="shrink-0 font-bold text-[#FFB347]">[Ir]</span>
+                      </button>
+                    ) : compactBlocked ? (
+                      <div className="if-recess flex min-h-[44px] items-center justify-center px-3 font-mono text-[11px] text-[#FDE047]">
+                        Límite de desafío (6/6)
+                      </div>
+                    ) : (
                       <button
                         type="button"
                         disabled={!canBuy}
                         onClick={() => onBuyMachine(m.id)}
                         className="if-actuator min-h-[44px] w-full px-3 text-xs font-bold tracking-wide disabled:cursor-not-allowed cursor-pointer"
                       >
-                        {locked
-                          ? 'Requiere investigación en I+D'
-                          : compactBlocked
-                            ? 'Límite de desafío (6/6)'
-                            : `Construir ×${countToBuy} · ${formatBigNum(cost, notation, 0)} ${RESOURCE_BY_ID[m.costResource].short}`}
+                        {!canBuy ? (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-0 left-0 bg-[#FF6B1A]/35 transition-all duration-300"
+                            style={{ width: `${costFillPct}%` }}
+                          />
+                        ) : null}
+                        <span className="relative z-10 font-mono text-[11px] tabular-nums">
+                          Construir ×{countToBuy} · {formatBigNum(cost, notation, 0)}{' '}
+                          {RESOURCE_BY_ID[m.costResource].short}
+                          {!canBuy && etaSec !== null && etaSec < 3600
+                            ? ` (~${formatDuration(etaSec)})`
+                            : ''}
+                        </span>
                       </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

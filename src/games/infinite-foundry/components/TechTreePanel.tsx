@@ -1,32 +1,73 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { NumberNotation } from '../../../core/contracts';
 import { BigNum, formatBigNum } from '../../../core/math/bigNum';
 import { canUnlockNode } from '../../../core/progression/techTree';
-import { ControlGlyph } from '../assets/FoundryIcons';
-import { FOUNDRY_TECH_TREE, type FoundryTechNode, type TechBranch } from '../data/techTree';
+import {
+  FOUNDRY_TECH_TREE,
+  TECH_BY_ID,
+  type FoundryTechNode,
+  type TechBranch,
+} from '../data/techTree';
 import type { FoundrySerializedState } from '../logic/types';
 
-const BRANCHES: Array<{ id: TechBranch; label: string }> = [
-  { id: 'metallurgy', label: 'Metalurgia' },
-  { id: 'energy', label: 'Energía y °C' },
-  { id: 'automation', label: 'Auto' },
-  { id: 'orbital', label: 'Orbital' },
+const BRANCHES: Array<{ id: TechBranch; label: string; minStage: number }> = [
+  { id: 'metallurgy', label: 'Metal.', minStage: 1 },
+  { id: 'energy', label: 'Energía', minStage: 1 },
+  { id: 'automation', label: 'Auto', minStage: 1 },
+  { id: 'orbital', label: 'Orbital', minStage: 4 },
 ];
 
 export function TechTreePanel({
   state,
   notation,
+  highlightedTechId,
   onResearch,
+  onJumpToTech,
 }: {
   state: FoundrySerializedState;
   notation: NumberNotation;
+  highlightedTechId: string | null;
   onResearch: (id: string) => void;
+  onJumpToTech: (id: string) => void;
 }) {
   const [branch, setBranch] = useState<TechBranch>('metallurgy');
+  const [prevHighlight, setPrevHighlight] = useState<string | null>(null);
   const unlocked = new Set(state.unlockedTechs);
   const sci = BigNum.from(state.resources.science ?? '0');
+
+  if (highlightedTechId !== prevHighlight) {
+    setPrevHighlight(highlightedTechId);
+    const target = highlightedTechId ? TECH_BY_ID[highlightedTechId] : null;
+    if (target) {
+      setBranch(target.branch);
+    }
+  }
+
+  // Efecto exclusivamente de DOM: desplazar hacia el nodo resaltado
+  useEffect(() => {
+    if (!highlightedTechId) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById(`if-tech-${highlightedTechId}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [highlightedTechId]);
+
+  const visibleBranches = BRANCHES.filter(
+    (b) =>
+      b.minStage <= state.currentStage ||
+      (highlightedTechId && TECH_BY_ID[highlightedTechId]?.branch === b.id),
+  );
   const nodes = FOUNDRY_TECH_TREE.filter((n) => n.branch === branch);
-  const stagesPresent = Array.from(new Set(nodes.map((n) => n.stage))).sort((a, b) => a - b);
+  const visibleNodes = nodes.filter(
+    (n) =>
+      n.stage <= Math.max(2, state.currentStage + 1) ||
+      unlocked.has(n.id) ||
+      highlightedTechId === n.id,
+  );
+  const stagesPresent = Array.from(new Set(visibleNodes.map((n) => n.stage))).sort((a, b) => a - b);
 
   const renderNodeCard = (node: FoundryTechNode) => {
     const isUnlocked = unlocked.has(node.id);
@@ -37,59 +78,67 @@ export function TechTreePanel({
       FOUNDRY_TECH_TREE.some(
         (o) => o.id !== node.id && o.exclusiveGroup === node.exclusiveGroup && unlocked.has(o.id),
       );
+    const firstMissingReqId = node.requires.find((reqId) => !unlocked.has(reqId)) ?? null;
+    const missingReq = firstMissingReqId ? TECH_BY_ID[firstMissingReqId] : null;
     const affordable = available && sci.gte(node.costScience);
-    const ledClass = isUnlocked
-      ? 'if-led-ok'
-      : blockedByDoctrine
-        ? 'if-led-danger'
-        : affordable
-          ? 'if-led-warn'
-          : available
-            ? 'if-led-idle'
-            : 'if-led-idle';
+    const isHighlighted = highlightedTechId === node.id;
 
     return (
       <div
-        className={`if-plate-sm relative p-2.5 ${
-          isUnlocked
-            ? 'border-[#22C55E]/55'
-            : blockedByDoctrine
-              ? 'opacity-55'
-              : affordable
-                ? 'border-[var(--if-coolant)]/65'
-                : ''
+        key={node.id}
+        id={`if-tech-${node.id}`}
+        className={`if-plate-sm space-y-1.5 p-2.5 ${
+          isHighlighted
+            ? 'if-tech-highlight'
+            : isUnlocked
+              ? 'border-[#22C55E]/50'
+              : blockedByDoctrine
+                ? 'opacity-55'
+                : affordable
+                  ? 'border-[#FF6B1A]/75'
+                  : 'border-[var(--if-border)]'
         }`}
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <span className={`if-led ${ledClass}`} aria-hidden="true" />
-              <p className="text-xs font-bold leading-snug text-[var(--if-text)]">{node.label}</p>
-            </div>
+            <p className="text-xs font-bold leading-snug text-[var(--if-text)]">{node.label}</p>
             <p className="mt-0.5 text-[11px] leading-snug text-[var(--if-text-muted)]">
               {node.description}
             </p>
-            <p className="mt-1 font-mono text-[10px] text-[var(--if-accent-hot)]">
-              {node.effectLabel}
-            </p>
+            <p className="mt-1 font-mono text-[10px] text-[#FFB347]">{node.effectLabel}</p>
           </div>
           {isUnlocked ? (
-            <span className="if-recess shrink-0 px-2 py-1 font-mono text-[9px] font-bold text-[#4ADE80]">
+            <span className="shrink-0 rounded border border-[#22C55E]/50 bg-[#22C55E]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#4ADE80]">
               ACTIVA
             </span>
+          ) : blockedByDoctrine ? (
+            <span className="shrink-0 rounded border border-[#EF4444]/40 bg-[#EF4444]/10 px-2 py-0.5 font-mono text-[10px] text-[#FCA5A5]">
+              Excluida
+            </span>
+          ) : null}
+        </div>
+
+        {!isUnlocked && !blockedByDoctrine ? (
+          missingReq ? (
+            <button
+              type="button"
+              onClick={() => onJumpToTech(missingReq.id)}
+              className="if-recess flex min-h-[34px] w-full items-center justify-between gap-2 px-2.5 font-mono text-[10px] text-[#9AA7B8] hover:border-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer"
+            >
+              <span className="truncate">Requiere: {missingReq.label}</span>
+              <span className="shrink-0 font-bold text-[#FFB347]">→ [Ir]</span>
+            </button>
           ) : (
             <button
               type="button"
               disabled={!affordable}
               onClick={() => onResearch(node.id)}
-              className="if-switch min-h-[40px] shrink-0 px-2.5 font-mono text-[10px] font-bold text-[#7DD3FC] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+              className="if-actuator min-h-[38px] w-full px-3 font-mono text-[11px] font-bold cursor-pointer disabled:cursor-not-allowed"
             >
-              {blockedByDoctrine
-                ? 'Excluida'
-                : `${formatBigNum(node.costScience, notation, 0)} I+D`}
+              {formatBigNum(node.costScience, notation, 0)} I+D · Investigar
             </button>
-          )}
-        </div>
+          )
+        ) : null}
       </div>
     );
   };
@@ -100,22 +149,22 @@ export function TechTreePanel({
         <h2 className="if-display text-lg font-bold tracking-wider">
           CIRCUITO I+D ({state.unlockedTechs.length}/66)
         </h2>
-        <span className="if-recess px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--if-coolant)]">
-          {formatBigNum(sci, notation, 1)} I+D
+        <span className="if-recess px-2 py-0.5 font-mono text-[10px] font-bold text-[#7DD3FC]">
+          {formatBigNum(sci, notation, 0)} I+D
         </span>
       </div>
 
-      <div className="grid grid-cols-4 gap-1" role="group" aria-label="Ramas tecnológicas">
-        {BRANCHES.map((b) => (
+      <div className="flex items-center gap-1" role="group" aria-label="Ramas tecnológicas">
+        {visibleBranches.map((b) => (
           <button
             key={b.id}
             type="button"
             aria-pressed={branch === b.id}
             onClick={() => setBranch(b.id)}
-            className={`min-h-[38px] border px-1.5 font-mono text-[10px] font-bold uppercase cursor-pointer transition-colors ${
+            className={`min-h-[38px] flex-1 rounded border px-1.5 font-mono text-[10px] font-bold uppercase cursor-pointer ${
               branch === b.id
-                ? 'border-[var(--if-coolant)] bg-[var(--if-coolant-soft)] text-[var(--if-coolant)]'
-                : 'border-[var(--if-border)] bg-[var(--if-surface)] text-[var(--if-text-muted)]'
+                ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#7DD3FC]'
+                : 'border-[var(--if-border)] bg-[var(--if-surface-2)] text-[var(--if-text-muted)]'
             }`}
           >
             {b.label}
@@ -123,73 +172,18 @@ export function TechTreePanel({
         ))}
       </div>
 
-      {/* Grafo de circuito conectado sobre rejilla de plano */}
-      <div className="if-blueprint-grid if-plate-sm max-h-[640px] space-y-4 overflow-y-auto p-3">
-        {stagesPresent.map((stageNum, sIdx) => {
-          const tierNodes = nodes.filter((n) => n.stage === stageNum);
-          const stageUnlockedCount = tierNodes.filter((n) => unlocked.has(n.id)).length;
-          const spineColor =
-            stageUnlockedCount === tierNodes.length
-              ? '#22C55E'
-              : stageUnlockedCount > 0
-                ? '#38BDF8'
-                : '#334155';
-
+      <div className="if-blueprint-grid max-h-[600px] space-y-4 overflow-y-auto rounded-md border border-[var(--if-border)] p-2.5">
+        {stagesPresent.map((stageNum) => {
+          const tierNodes = visibleNodes.filter((n) => n.stage === stageNum);
           return (
-            <div key={stageNum} className="relative pl-5">
-              {/* Bus vertical de circuito */}
-              <span
-                aria-hidden="true"
-                className="absolute top-0 bottom-0 left-[7px] w-[2px]"
-                style={{ backgroundColor: spineColor }}
-              />
-              {/* Nodo de unión horizontal */}
-              <span
-                aria-hidden="true"
-                className="absolute top-1.5 left-[3px] h-[10px] w-[10px] rotate-45 border"
-                style={{
-                  backgroundColor: stageUnlockedCount > 0 ? spineColor : '#11151b',
-                  borderColor: spineColor,
-                }}
-              />
-
-              <div className="mb-2 flex items-center justify-between font-mono text-[9px] tracking-[0.16em] text-[var(--if-coolant)]">
-                <span>
-                  {sIdx > 0 ? '▼ ' : ''}NIVEL T{stageNum}
-                </span>
+            <div key={stageNum} className="space-y-2">
+              <div className="flex items-center justify-between font-mono text-[10px] font-bold tracking-wider text-[#7DD3FC]">
+                <span>ETAPA {stageNum}</span>
                 <span className="text-[var(--if-text-muted)]">
-                  {stageUnlockedCount}/{tierNodes.length}
+                  {tierNodes.filter((n) => unlocked.has(n.id)).length}/{tierNodes.length}
                 </span>
               </div>
-
-              <div className="space-y-2.5">
-                {tierNodes.map((node) => {
-                  const isDoctrine = Boolean(node.exclusiveGroup);
-                  const lineColor = unlocked.has(node.id)
-                    ? '#22C55E'
-                    : canUnlockNode(node, unlocked, FOUNDRY_TECH_TREE)
-                      ? '#38BDF8'
-                      : '#334155';
-
-                  return (
-                    <div key={node.id} className="relative">
-                      {/* Traza de bus desde columna vertebral hacia la tarjeta */}
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-5 -left-[12px] h-[2px] w-[12px]"
-                        style={{ backgroundColor: lineColor }}
-                      />
-                      {isDoctrine ? (
-                        <div className="mb-1 flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-wider text-[#FDE047]">
-                          <ControlGlyph kind="fork" className="h-3 w-3" />
-                          <span>DOCTRINA EXCLUYENTE · {node.exclusiveGroup?.toUpperCase()}</span>
-                        </div>
-                      ) : null}
-                      {renderNodeCard(node)}
-                    </div>
-                  );
-                })}
-              </div>
+              <div className="space-y-2">{tierNodes.map(renderNodeCard)}</div>
             </div>
           );
         })}

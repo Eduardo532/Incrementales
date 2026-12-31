@@ -31,7 +31,7 @@ export function DiagnosticsAndAchievementsPanel({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `infinite-foundry-${new Date().toISOString().slice(0, 10)}.incsave.json`;
+    a.download = `infinite-foundry-v2-${new Date().toISOString().slice(0, 10)}.incsave.json`;
     a.click();
     URL.revokeObjectURL(url);
     setStatusMsg('Copia exportada correctamente.');
@@ -45,45 +45,37 @@ export function DiagnosticsAndAchievementsPanel({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <section className="if-plate space-y-2.5 p-3.5">
         <h2 className="if-display text-lg font-bold tracking-wider">REGISTRO DE PLANTA</h2>
         <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
           <div className="if-recess p-2">
-            <span className="block text-[9px] tracking-widest text-[var(--if-text-muted)]">
-              ACTIVO REAL
-            </span>
+            <span className="block text-[10px] text-[var(--if-text-muted)]">ACTIVO REAL</span>
             <span className="text-[var(--if-text)]">{formatDuration(state.activePlaySeconds)}</span>
           </div>
           <div className="if-recess p-2">
-            <span className="block text-[9px] tracking-widest text-[var(--if-text-muted)]">
-              OFFLINE EXTRA
-            </span>
-            <span className="text-[var(--if-coolant)]">
-              {formatDuration(state.offlineSecondsTotal)}
-            </span>
+            <span className="block text-[10px] text-[var(--if-text-muted)]">OFFLINE EXTRA</span>
+            <span className="text-[#7DD3FC]">{formatDuration(state.offlineSecondsTotal)}</span>
           </div>
           <div className="if-recess p-2">
-            <span className="block text-[9px] tracking-widest text-[var(--if-text-muted)]">
-              COGENERACIÓN
-            </span>
-            <span className="text-[#4ADE80]">+{evaluation.cogenBonusMw.toFixed(1)} MW</span>
+            <span className="block text-[10px] text-[var(--if-text-muted)]">BANCO VAPOR</span>
+            <span className="text-[#FDE047]">{formatDuration(state.overtimeBankSeconds)}</span>
           </div>
           <div className="if-recess p-2">
-            <span className="block text-[9px] tracking-widest text-[var(--if-text-muted)]">
-              RECICLADO
-            </span>
-            <span className="text-[var(--if-accent-hot)]">
-              {evaluation.recyclingEfficiencyPercent}%
-            </span>
+            <span className="block text-[10px] text-[var(--if-text-muted)]">RECICLADO</span>
+            <span className="text-[#FFB347]">{evaluation.recyclingEfficiencyPercent}%</span>
           </div>
         </div>
+        <p className="font-mono text-[10px] text-[var(--if-text-muted)]">
+          Cogeneración: +{evaluation.cogenBonusMw.toFixed(1)} MW · Bitácora:{' '}
+          {state.codexReadIds.length}/6
+        </p>
       </section>
 
       <section className="if-plate space-y-2.5 p-3.5">
         <div className="flex items-center gap-2">
-          <ControlGlyph kind="vault" className="h-4 w-4 text-[var(--if-coolant)]" />
-          <h2 className="if-display text-lg font-bold tracking-wider">BÓVEDA AISLADA</h2>
+          <ControlGlyph kind="vault" className="h-4 w-4 text-[#7DD3FC]" />
+          <h2 className="if-display text-lg font-bold tracking-wider">BÓVEDA AISLADA (v2)</h2>
         </div>
         <p className="text-[11px] text-[var(--if-text-muted)]">
           Almacén independiente:{' '}
@@ -97,7 +89,7 @@ export function DiagnosticsAndAchievementsPanel({
             onClick={() => void handleExport()}
             className="if-switch inline-flex min-h-[40px] items-center gap-1.5 px-3 font-mono text-[10px] font-bold cursor-pointer"
           >
-            <ControlGlyph kind="download" className="h-3.5 w-3.5 text-[var(--if-coolant)]" />
+            <ControlGlyph kind="download" className="h-3.5 w-3.5 text-[#7DD3FC]" />
             Exportar .incsave
           </button>
           <button
@@ -105,7 +97,7 @@ export function DiagnosticsAndAchievementsPanel({
             onClick={() => fileRef.current?.click()}
             className="if-switch inline-flex min-h-[40px] items-center gap-1.5 px-3 font-mono text-[10px] font-bold cursor-pointer"
           >
-            <ControlGlyph kind="upload" className="h-3.5 w-3.5 text-[var(--if-accent-hot)]" />
+            <ControlGlyph kind="upload" className="h-3.5 w-3.5 text-[#FFB347]" />
             Importar respaldo
           </button>
           <input
@@ -125,7 +117,7 @@ export function DiagnosticsAndAchievementsPanel({
                 setConfirmReset(false);
                 setStatusMsg('Partida reiniciada.');
               }}
-              className="min-h-[38px] bg-[#EF4444] px-3 font-mono text-[10px] font-bold text-white cursor-pointer"
+              className="min-h-[38px] rounded bg-[#EF4444] px-3 font-mono text-[10px] font-bold text-white cursor-pointer"
             >
               Confirmar reinicio
             </button>
@@ -146,9 +138,7 @@ export function DiagnosticsAndAchievementsPanel({
             Reiniciar solo Infinite Foundry
           </button>
         )}
-        {statusMsg ? (
-          <p className="font-mono text-[10px] text-[var(--if-coolant)]">{statusMsg}</p>
-        ) : null}
+        {statusMsg ? <p className="font-mono text-[10px] text-[#7DD3FC]">{statusMsg}</p> : null}
       </section>
 
       <section className="space-y-2">
@@ -157,7 +147,7 @@ export function DiagnosticsAndAchievementsPanel({
             PLACAS Y LOGROS ({state.unlockedAchievements.length}/{FOUNDRY_ACHIEVEMENTS.length})
           </h2>
         </div>
-        <ul className="max-h-[380px] space-y-1.5 overflow-y-auto pr-1">
+        <ul className="max-h-[340px] space-y-1.5 overflow-y-auto pr-1">
           {FOUNDRY_ACHIEVEMENTS.map((a) => {
             const done = state.unlockedAchievements.includes(a.id);
             return (

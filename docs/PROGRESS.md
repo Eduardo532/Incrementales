@@ -8,14 +8,14 @@ Documento vivo para seguimiento operativo y continuidad entre sesiones (ver Secc
 
 | Campo | Valor actual |
 | :--- | :--- |
-| **Fase actual** | **Fase 4.5 completada** (Auditoría + `GDD-01 v2.0` + Figma `Living Foundry`) — pendiente visto bueno para implementar **`Infinite Foundry v2.0`** antes de pasar a Fase 5 |
-| **Videojuegos implementados** | **1 de 10** (`01 Infinite Foundry · v1.1.0` desplegado, spec `v2.0` aprobada en diseño; `02`–`10` en estado `Planificado`) |
+| **Fase actual** | **Fase 4.5 completada e implementada (`Infinite Foundry v2.0.0 — Living Foundry`)** — pendiente autorización para iniciar un segundo videojuego (Fase 5) |
+| **Videojuegos implementados** | **1 de 10** (`01 Infinite Foundry · v2.0.0` desplegado en `main`; `02`–`10` en estado `Planificado`) |
 | **App web publicada (GitHub Pages)** | [`https://eduardo532.github.io/Incrementales/`](https://eduardo532.github.io/Incrementales/) (workflow `deploy-pages.yml` + fallback SPA `404.html`) |
 | **Stack y dependencias** | Instalados y aprobados (`pnpm@12.21.0`, React 19.3.1, TypeScript 5.9.3, Vite 6.4.6, Tailwind v4.3.5, React Router 7.18.8, Zustand 5.1.1, `idb` 8.0.4, `break_eternity.js` 2.2.2, Radix UI, Vitest 3.2.7, Playwright 1.66.1, ESLint 9.39.5) |
 | **GitHub Wiki remota** | **Publicada y sincronizada** en `https://github.com/Eduardo532/Incrementales/wiki` |
 | **Figma (`EDUARDO IGNACIO GOMEZ HAZELDINE's team`)** | HUB: [`Incrementales — Design System & HUB`](https://www.figma.com/design/VyZDimmwE2Flgi1VpkCuOr) (`VyZDimmwE2Flgi1VpkCuOr`) · Juego 01: [`Game 01 — Infinite Foundry`](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) (`BcNJddqg1fwdlEUJwzrCqZ`, incl. `04 · Foundry v2.0 — Living Foundry`) |
-| **Bundle Pages (`VITE_BASE_PATH=/Incrementales/`)** | HUB inicial: **`146.5 KB` JS gzipped** (`7.9 KB` CSS gz) · Lazy: `infinite-foundry` **`38.7 KB` JS gz** (`1.7 KB` CSS gz) · `bignum-vendor` **`12.8 KB` JS gz** (excluido del HUB) · WebP Game 01: portada `95.7 KB`, cámara `46.1 KB` |
-| **Calidad verificada** | `typecheck` OK · `lint` OK (fronteras ESLint) · `format:check` OK · `test` **32/32** (9 suites) · `test:e2e` **12/12** (6 viewports) · `build` OK · `0` `lucide-react` en Game 01 *(solo docs/Figma modificados en Fase 4.5)* |
+| **Bundle Pages (`VITE_BASE_PATH=/Incrementales/`)** | HUB inicial: **`150.31 KB` JS gzipped** (`index` `28.22` + `radix-vendor` `21.08` + `react-vendor` `101.01`; `8.41 KB` CSS gz) · Lazy: `infinite-foundry` **`58.36 KB` JS gz** (`1.15 KB` CSS gz) · `bignum-vendor` **`13.15 KB` JS gz** (excluido del HUB) · WebP Game 01: portada `97.97 kB` (raw), cámara `46.1 KB` |
+| **Calidad verificada** | `typecheck` OK · `lint` OK (fronteras ESLint) · `format:check` OK · `test` **35/35** (9 suites; bots reales `38.67 h` / `61.42 h` / `100.40 h`) · `test:e2e` **12/12** (6 viewports) · `build` OK · `0` `lucide-react` en Game 01 |
 
 ---
 
@@ -53,6 +53,13 @@ Documento vivo para seguimiento operativo y continuidad entre sesiones (ver Secc
 - [x] Integración lazy en `src/registry/catalog.ts` (`status: 'available'`, `version: '1.0.0'`); juegos `02`–`10` intactos en `planned`.
 - [x] Validación técnica: `plantSolver.test.ts` (6), `isolation.test.ts` (1), `balance.sim.test.ts` (modelo analítico-estratégico: Optimizador `31.0 h`, Promedio `35.6 h`, Casual `49.4 h`, brecha media `≤15 min`), y `tests/e2e/infinite-foundry.spec.ts` en los 6 viewports.
 - [x] Workflow `.github/workflows/deploy-pages.yml` habilitado en GitHub Pages (`build_type: workflow`, `https_enforced: true`) con `dist/404.html` y restauración SPA.
+
+### Fase 4.5 — Auditoría y Reconstrucción `Infinite Foundry v2.0.0 (Living Foundry)`
+- [x] Auditoría profunda de UX, referentes reales y reseñas verificadas (`Auditoria_Diseno_Infinite_Foundry.md`), `GDD-01 v2.0` y Figma `04 · Foundry v2.0 — Living Foundry` (`BcNJddqg1fwdlEUJwzrCqZ`).
+- [x] Reconstrucción completa de `src/games/infinite-foundry/` (`schemaVersion: 2`, migración `v1→v2` con backup `pre-migration-v1`, 14 recursos industriales + `ND` oculto, 25 máquinas, 1 solo actuador evolutivo, solver proporcional, Canvas 2D desacoplado, `foundryAudio.ts` Web Audio procedural, *unfolding* Min 0, tutorial 6 pasos, Bitácora `?`, Módulos Enchufables, Loadouts, Eventos Dinámicos, Banco de Sobretiempo Offline, modales de confirmación Reforja/Desafíos y `0` `lucide-react`).
+- [x] Calibración real sobre `stepFoundry()` (`STAGE_CAP_MULT = {1:1, 2:3, 3:10, 4:40, 5:180, 6:1200}`, `balance.sim.test.ts`: primeros 15 min OK; **Optimizador `38.67 h`**, **Promedio `61.42 h`**, **Casual `100.40 h`**, todos Helios `5/5`, brecha máx. `≤12 min`).
+- [x] Corrección mínima de navegación móvil en `src/hub/components/HubLayout.tsx` (oculta barra móvil del HUB en `/game/*` para evitar bloqueo táctil sobre `GameThemeBoundary`).
+- [x] Verificación integral: `prettier --check`, `typecheck`, `lint`, **Vitest 9/9 (35/35)**, `build` Pages y **Playwright 12/12 (6 viewports)**. Juegos `02`–`10` intactos.
 
 ---
 
