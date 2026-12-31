@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ---
 
+## [0.2.2-design] — 2026-12-31 (Auditoría y especificación v2.0 Living Foundry de Infinite Foundry)
+
+### Añadido y actualizado (solo diseño y documentación; `0` cambios en `src/`)
+- **Auditoría integral de `01 — Infinite Foundry`:** investigación de 8 referentes reales y reseñas verificadas (Steam, Reddit, App Store, devlogs). Detección de duplicidad manual/máquinas, fallo silencioso en `Prensar Hierro`, 0% *unfolding*, corte binario, 4 discrepancias texto↔fórmula, `gigaplant` oculto al inicio, audio de osciladores simples y test `balance.sim.test.ts` hardcodeado.
+- **`GDD-01-Infinite-Foundry.md` (`v2.0`):** especificación completa de **Living Foundry** — 1 control manual evolutivo (`Forjar Hierro` → `Soplo de Fuelle`), economía depurada `14` industriales + `ND` oculto (`Placas → Acero`, `Polímeros → Catalizadores`, `Materia Orbital → t/s Ascensor`), solver proporcional, *unfolding* + tutorial de 6 pasos + Bitácora `?`, Módulos Enchufables, Loadouts, Eventos Dinámicos, Banco de Sobretiempo Offline, *Reforja* con modal de confirmación y audio procedural Web Audio API (`35 h` activas Promedio).
+- **Figma (`BcNJddqg1fwdlEUJwzrCqZ`):** 4 componentes reutilizables `v2.0` en `01 · Forge Components` (`ObjectiveBanner_v2` `6:2`, `ResourceRow_v2` `6:12`, `MachineDockCard_v2` `6:34`, `ConfirmReforgeModal_v2` `6:54`) y nueva página `04 · Foundry v2.0 — Living Foundry` (`7:2`) con 4 pantallas verificadas visualmente (`7:3`, `7:96`, `7:620`, `7:696`).
+- Juegos `02`–`10` y código en `src/` intactos hasta visto bueno final de `v2.0`.
+
 ## [0.2.1] — 2026-12-31 (Rediseño visual brutalista de Infinite Foundry)
 
 ### Cambiado

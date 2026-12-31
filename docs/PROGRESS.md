@@ -8,14 +8,14 @@ Documento vivo para seguimiento operativo y continuidad entre sesiones (ver Secc
 
 | Campo | Valor actual |
 | :--- | :--- |
-| **Fase actual** | **Fases 0, 1, 2, 3 y 4 completadas** — listo para iniciar **Fase 5** (Juego #2) previa autorización |
-| **Videojuegos implementados** | **1 de 10** (`01 Infinite Foundry · v1.0.0` `Disponible`; `02`–`10` en estado `Planificado`) |
+| **Fase actual** | **Fase 4.5 completada** (Auditoría + `GDD-01 v2.0` + Figma `Living Foundry`) — pendiente visto bueno para implementar **`Infinite Foundry v2.0`** antes de pasar a Fase 5 |
+| **Videojuegos implementados** | **1 de 10** (`01 Infinite Foundry · v1.1.0` desplegado, spec `v2.0` aprobada en diseño; `02`–`10` en estado `Planificado`) |
 | **App web publicada (GitHub Pages)** | [`https://eduardo532.github.io/Incrementales/`](https://eduardo532.github.io/Incrementales/) (workflow `deploy-pages.yml` + fallback SPA `404.html`) |
 | **Stack y dependencias** | Instalados y aprobados (`pnpm@12.21.0`, React 19.3.1, TypeScript 5.9.3, Vite 6.4.6, Tailwind v4.3.5, React Router 7.18.8, Zustand 5.1.1, `idb` 8.0.4, `break_eternity.js` 2.2.2, Radix UI, Vitest 3.2.7, Playwright 1.66.1, ESLint 9.39.5) |
 | **GitHub Wiki remota** | **Publicada y sincronizada** en `https://github.com/Eduardo532/Incrementales/wiki` |
-| **Figma (`EDUARDO IGNACIO GOMEZ HAZELDINE's team`)** | HUB: [`Incrementales — Design System & HUB`](https://www.figma.com/design/VyZDimmwE2Flgi1VpkCuOr) (`VyZDimmwE2Flgi1VpkCuOr`) · Juego 01: [`Game 01 — Infinite Foundry`](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) (`BcNJddqg1fwdlEUJwzrCqZ`) |
+| **Figma (`EDUARDO IGNACIO GOMEZ HAZELDINE's team`)** | HUB: [`Incrementales — Design System & HUB`](https://www.figma.com/design/VyZDimmwE2Flgi1VpkCuOr) (`VyZDimmwE2Flgi1VpkCuOr`) · Juego 01: [`Game 01 — Infinite Foundry`](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) (`BcNJddqg1fwdlEUJwzrCqZ`, incl. `04 · Foundry v2.0 — Living Foundry`) |
 | **Bundle Pages (`VITE_BASE_PATH=/Incrementales/`)** | HUB inicial: **`146.5 KB` JS gzipped** (`7.9 KB` CSS gz) · Lazy: `infinite-foundry` **`38.7 KB` JS gz** (`1.7 KB` CSS gz) · `bignum-vendor` **`12.8 KB` JS gz** (excluido del HUB) · WebP Game 01: portada `95.7 KB`, cámara `46.1 KB` |
-| **Calidad verificada** | `typecheck` OK · `lint` OK (fronteras ESLint) · `format:check` OK · `test` **32/32** (9 suites) · `test:e2e` **12/12** (6 viewports) · `build` OK · `0` `lucide-react` en Game 01 |
+| **Calidad verificada** | `typecheck` OK · `lint` OK (fronteras ESLint) · `format:check` OK · `test` **32/32** (9 suites) · `test:e2e` **12/12** (6 viewports) · `build` OK · `0` `lucide-react` en Game 01 *(solo docs/Figma modificados en Fase 4.5)* |
 
 ---
 

@@ -14,8 +14,9 @@ Conforme a la Sección 8.4 del Prompt Maestro:
   - Página `02 · HUB Desktop (1440)` y `03 · HUB Mobile (390)`: vistas completas compuestas con instancias y validadas mediante capturas reales post-ajuste.
 - **Archivo real #2 creado en `EDUARDO IGNACIO GOMEZ HAZELDINE's team`:** [Game 01 — Infinite Foundry](https://www.figma.com/design/BcNJddqg1fwdlEUJwzrCqZ) (`fileKey: BcNJddqg1fwdlEUJwzrCqZ`).
   - Página `00 · Forge Foundations`: colección de variables `Foundry Theme` y estilos tipográficos `Barlow Condensed Bold`, `Inter` y `JetBrains Mono`.
-  - Página `01 · Forge Components`: componentes reutilizables `TelemetryGauge` y `MachineNodeCard`.
-  - Página `02 · Foundry Desktop (1440)` y `03 · Foundry Mobile (390)`: incluye versiones `v2 (Brutalist)` (`5:46` y `5:328`) reflejando manómetro analógico `°C`, vúmetro LED `MW`, visor de escoria, prensa hidráulica, esquema conectado de conductos y circuito I+D.
+  - Página `01 · Forge Components`: componentes `v1` (`TelemetryGauge`, `MachineNodeCard`) + componentes **`v2.0`**: `ObjectiveBanner_v2` (`6:2`), `ResourceRow_v2` (`6:12`), `MachineDockCard_v2` (`6:34`), `ConfirmReforgeModal_v2` (`6:54`).
+  - Página `02 · Foundry Desktop (1440)` y `03 · Foundry Mobile (390)`: histórico `v1.0` y `v2 (Brutalist)` (`5:46` y `5:328`).
+  - Página **`04 · Foundry v2.0 — Living Foundry` (`7:2`)**: 4 pantallas validadas visualmente post-ajuste — `Desktop Minuto 0 (Unfolding & Tutorial Paso 1)` (`7:3`), `Desktop Etapa 3 (Nave Viva + Tooltip + Loadouts)` (`7:96`), `Mobile Living Foundry (390×844)` (`7:620`) y `Flujos Críticos: Confirmación de Reforja & Bitácora (?)` (`7:696`).
   - Assets WebP reales generados **solo para Game 01**: `src/hub/assets/covers/infinite-foundry-cover.webp` (`1280×800`, `95.7 KB`) y `src/games/infinite-foundry/assets/forge-hearth-bg.webp` (`1200×420`, `46.1 KB`), más iconografía SVG biselada propia en `src/games/infinite-foundry/assets/FoundryIcons.tsx` (`0` imports de `lucide-react` dentro del juego).
 - Los videojuegos `02`–`10` aún no tienen archivos individuales en Figma ni ilustraciones WebP; conservan sus portadas SVG temporales hasta autorizar cada título en Fase 5.
 
