@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+      - name: Comprobar tipos
+        run: pnpm typecheck
+      - name: Ejecutar ESLint
+        run: pnpm lint
+      - name: Verificar formato
+        run: pnpm format:check
+      - name: Ejecutar pruebas unitarias e integración
+        run: pnpm test
+      - name: Compilar build de producción
+        run: pnpm build
