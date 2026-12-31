@@ -39,8 +39,8 @@ test.describe('HUB Incrementales — navegación, persistencia y responsive', ()
     ).toBeVisible();
 
     // Navegar a ficha de proyecto Planificado (sin botón Jugar falso)
-    await page.goto('/game/infinite-foundry');
-    await expect(page.getByRole('heading', { name: 'Infinite Foundry' })).toBeVisible();
+    await page.goto('/game/void-corporation');
+    await expect(page.getByRole('heading', { name: 'Void Corporation' })).toBeVisible();
     await expect(page.getByText(/Proyecto planificado/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /^jugar$/i })).toHaveCount(0);
 

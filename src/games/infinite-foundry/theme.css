@@ -1,0 +1,44 @@
+[data-game-theme='infinite-foundry'] {
+  --if-bg: #14161a;
+  --if-surface: #1f242c;
+  --if-elevated: #2a313c;
+  --if-border: rgba(242, 244, 247, 0.1);
+  --if-accent: #ff6b1a;
+  --if-accent-soft: rgba(255, 107, 26, 0.16);
+  --if-coolant: #38bdf8;
+  --if-coolant-soft: rgba(56, 189, 248, 0.15);
+  --if-ok: #22c55e;
+  --if-warn: #facc15;
+  --if-danger: #ef4444;
+  --if-text: #f2f4f7;
+  --if-text-muted: #a7b0bf;
+  --if-font-display: 'Barlow Condensed', 'Space Grotesk', system-ui, sans-serif;
+  background-color: var(--if-bg);
+  color: var(--if-text);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+[data-game-theme='infinite-foundry'] .if-display {
+  font-family: var(--if-font-display);
+  letter-spacing: 0.02em;
+}
+
+[data-game-theme='infinite-foundry'] .if-hazard-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(250, 204, 21, 0.18),
+    rgba(250, 204, 21, 0.18) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+}
+
+[data-game-theme='infinite-foundry'] .if-danger-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(239, 68, 68, 0.22),
+    rgba(239, 68, 68, 0.22) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+}

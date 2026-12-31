@@ -50,16 +50,21 @@ describe('Integración del HUB principal', () => {
 
   it('permite marcar favoritos y ver ficha honesta de juego Planificado sin botón Jugar falso', async () => {
     const user = userEvent.setup();
-    renderWithRouter('/game/infinite-foundry');
+    renderWithRouter('/game/void-corporation');
 
-    expect(screen.getByRole('heading', { name: 'Infinite Foundry' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Void Corporation' })).toBeInTheDocument();
     expect(screen.getByText(/Proyecto planificado/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /jugar/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Seguir concepto/i }));
     await waitFor(() => {
-      expect(useHubStore.getState().favorites).toContain('infinite-foundry');
+      expect(useHubStore.getState().favorites).toContain('void-corporation');
     });
+  });
+
+  it('muestra Infinite Foundry como Disponible y el resto como Planificado', () => {
+    renderWithRouter('/stats');
+    expect(screen.getByText('1 disponibles · 9 planificados')).toBeInTheDocument();
   });
 
   it('muestra estado vacío honesto en /stats cuando aún no hay partidas', () => {

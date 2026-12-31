@@ -14,13 +14,15 @@ export const GAME_CATALOG: readonly GameManifest[] = [
     description:
       'Diriges una fundición autónoma que escala de un taller manual de carbón y chatarra a una megafundición orbital. Cada expansión exige equilibrar energía, calor residual y reciclaje en circuito cerrado.',
     genres: ['incremental', 'automation', 'strategy'],
-    status: 'planned',
-    version: '0.1.0-plan',
+    status: 'available',
+    version: '1.0.0',
     saveSchemaVersion: 1,
     featured: true,
+    hasUpdateBadge: 'Nuevo · v1.0',
     accentColor: '#FF6B1A',
     secondaryColor: '#38BDF8',
     bgColor: '#14161A',
+    loadModule: () => import('../games/infinite-foundry'),
     estimatedHours: {
       activeMin: 36,
       activeTargetMax: 56,

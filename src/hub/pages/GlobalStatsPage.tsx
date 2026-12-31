@@ -75,10 +75,9 @@ export function GlobalStatsPage() {
         <Panel className="p-8 text-center">
           <h2 className="font-display text-xl font-semibold">Aún no hay estadísticas de partida</h2>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-[var(--hub-text-secondary)]">
-            Las 10 propuestas del catálogo se encuentran actualmente en estado{' '}
-            <strong>Planificado</strong>. Cuando autorices e implementemos el primer videojuego,
-            esta sección consolidará automáticamente tu tiempo activo real, hitos y logros sin
-            inventar métricas.
+            Actualmente hay <strong>{counts.byStatus.available}</strong> juego(s) disponible(s) y{' '}
+            <strong>{counts.byStatus.planned}</strong> planificado(s). Inicia un título disponible
+            para consolidar aquí tu tiempo activo real, hitos y logros sin métricas ficticias.
           </p>
           <div className="mt-5">
             <Link
