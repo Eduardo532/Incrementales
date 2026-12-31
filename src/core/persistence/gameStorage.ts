@@ -76,8 +76,11 @@ export function createGameStorage<TPayload>(
 ): GameStorage<TPayload> {
   const dbName = getGameDbName(config.gameId);
   let dbPromise: Promise<IDBPDatabase<GameSaveDBSchema>> | null = null;
+  let activeOps = 0;
+  let closeRequested = false;
 
   const getDb = async (): Promise<IDBPDatabase<GameSaveDBSchema>> => {
+    closeRequested = false;
     if (!dbPromise) {
       dbPromise = openDB<GameSaveDBSchema>(dbName, 1, {
         upgrade(db) {
@@ -94,6 +97,32 @@ export function createGameStorage<TPayload>(
       });
     }
     return dbPromise;
+  };
+
+  const withDb = async <T>(fn: (db: IDBPDatabase<GameSaveDBSchema>) => Promise<T>): Promise<T> => {
+    activeOps += 1;
+    try {
+      const db = await getDb();
+      return await fn(db);
+    } catch (err) {
+      const isClosing =
+        err instanceof Error &&
+        (err.name === 'InvalidStateError' || err.message.includes('closing'));
+      if (isClosing) {
+        dbPromise = null;
+        const freshDb = await getDb();
+        return await fn(freshDb);
+      }
+      throw err;
+    } finally {
+      activeOps = Math.max(0, activeOps - 1);
+      if (closeRequested && activeOps === 0 && dbPromise) {
+        const closing = dbPromise;
+        dbPromise = null;
+        closeRequested = false;
+        void closing.then((db) => db.close());
+      }
+    }
   };
 
   const applyMigrations = (
@@ -195,92 +224,100 @@ export function createGameStorage<TPayload>(
     dbName,
 
     async save(payload: TPayload, activePlaySeconds: number, slot = 'auto') {
-      const db = await getDb();
-      if (slot === 'auto') {
-        const previous = await db.get('saves', 'auto');
-        if (previous) {
-          const checkPrev = verifySaveEnvelope<unknown>(previous, config.gameId);
-          if (checkPrev.ok) {
-            await rotateBackup(db, previous);
+      return withDb(async (db) => {
+        if (slot === 'auto') {
+          const previous = await db.get('saves', 'auto');
+          if (previous) {
+            const checkPrev = verifySaveEnvelope<unknown>(previous, config.gameId);
+            if (checkPrev.ok) {
+              await rotateBackup(db, previous);
+            }
           }
         }
-      }
-      const envelope = createSaveEnvelope<TPayload>({
-        gameId: config.gameId,
-        schemaVersion: config.schemaVersion,
-        appVersion: config.appVersion,
-        activePlaySeconds,
-        payload,
+        const envelope = createSaveEnvelope<TPayload>({
+          gameId: config.gameId,
+          schemaVersion: config.schemaVersion,
+          appVersion: config.appVersion,
+          activePlaySeconds,
+          payload,
+        });
+        const tx = db.transaction(['saves', 'meta'], 'readwrite');
+        await tx.objectStore('saves').put(envelope, slot);
+        await tx.objectStore('meta').put({ key: 'schemaVersion', value: config.schemaVersion });
+        await tx.objectStore('meta').put({ key: 'lastSavedAt', value: envelope.savedAt });
+        await tx.done;
+        return envelope;
       });
-      const tx = db.transaction(['saves', 'meta'], 'readwrite');
-      await tx.objectStore('saves').put(envelope, slot);
-      await tx.objectStore('meta').put({ key: 'schemaVersion', value: config.schemaVersion });
-      await tx.objectStore('meta').put({ key: 'lastSavedAt', value: envelope.savedAt });
-      await tx.done;
-      return envelope;
     },
 
     async load(slot = 'auto') {
-      const db = await getDb();
-      const raw = await db.get('saves', slot);
-      if (!raw) {
-        return { status: 'empty' };
-      }
+      return withDb(async (db) => {
+        const raw = await db.get('saves', slot);
+        if (!raw) {
+          return { status: 'empty' };
+        }
 
-      const verified = verifySaveEnvelope<unknown>(raw, config.gameId);
-      if (!verified.ok) {
-        return slot === 'auto'
-          ? tryLoadFromBackups(db, verified.reason)
-          : { status: 'corrupted', reason: verified.reason };
-      }
+        const verified = verifySaveEnvelope<unknown>(raw, config.gameId);
+        if (!verified.ok) {
+          return slot === 'auto'
+            ? tryLoadFromBackups(db, verified.reason)
+            : { status: 'corrupted', reason: verified.reason };
+        }
 
-      const needsMigration = verified.envelope.schemaVersion < config.schemaVersion;
-      if (needsMigration) {
-        await db.put(
-          'backups',
-          verified.envelope,
-          `pre-migration-v${verified.envelope.schemaVersion}`,
-        );
-      }
+        const needsMigration = verified.envelope.schemaVersion < config.schemaVersion;
+        if (needsMigration) {
+          await db.put(
+            'backups',
+            verified.envelope,
+            `pre-migration-v${verified.envelope.schemaVersion}`,
+          );
+        }
 
-      const migrated = applyMigrations(verified.envelope);
-      if (!migrated.ok) {
-        return slot === 'auto'
-          ? tryLoadFromBackups(db, migrated.reason)
-          : { status: 'corrupted', reason: migrated.reason };
-      }
+        const migrated = applyMigrations(verified.envelope);
+        if (!migrated.ok) {
+          return slot === 'auto'
+            ? tryLoadFromBackups(db, migrated.reason)
+            : { status: 'corrupted', reason: migrated.reason };
+        }
 
-      if (migrated.migratedFrom !== undefined) {
-        await db.put('saves', migrated.envelope, slot);
-        await db.put('meta', { key: 'schemaVersion', value: config.schemaVersion });
-        return {
-          status: 'ok',
-          envelope: migrated.envelope,
-          migratedFrom: migrated.migratedFrom,
-        };
-      }
+        if (migrated.migratedFrom !== undefined) {
+          await db.put('saves', migrated.envelope, slot);
+          await db.put('meta', { key: 'schemaVersion', value: config.schemaVersion });
+          return {
+            status: 'ok',
+            envelope: migrated.envelope,
+            migratedFrom: migrated.migratedFrom,
+          };
+        }
 
-      return { status: 'ok', envelope: migrated.envelope };
+        return { status: 'ok', envelope: migrated.envelope };
+      });
     },
 
     async listBackups() {
-      const db = await getDb();
-      const keys = await db.getAllKeys('backups');
-      const items: Array<{ key: string; savedAt: string; schemaVersion: number }> = [];
-      for (const key of keys) {
-        const val = await db.get('backups', key);
-        if (val && typeof val.savedAt === 'string' && typeof val.schemaVersion === 'number') {
-          items.push({ key: String(key), savedAt: val.savedAt, schemaVersion: val.schemaVersion });
+      return withDb(async (db) => {
+        const keys = await db.getAllKeys('backups');
+        const items: Array<{ key: string; savedAt: string; schemaVersion: number }> = [];
+        for (const key of keys) {
+          const val = await db.get('backups', key);
+          if (val && typeof val.savedAt === 'string' && typeof val.schemaVersion === 'number') {
+            items.push({
+              key: String(key),
+              savedAt: val.savedAt,
+              schemaVersion: val.schemaVersion,
+            });
+          }
         }
-      }
-      return items.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+        return items.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+      });
     },
 
     async exportSave(slot = 'auto') {
-      const db = await getDb();
-      const raw = await db.get('saves', slot);
-      if (!raw) return null;
-      return serializeSaveExport(raw);
+      return withDb(async (db) => {
+        const raw = await db.get('saves', slot);
+        if (!raw) return null;
+        return serializeSaveExport(raw);
+      });
     },
 
     async importSave(jsonText: string, slot = 'auto') {
@@ -292,32 +329,40 @@ export function createGameStorage<TPayload>(
       if (!migrated.ok) {
         return { status: 'corrupted', reason: migrated.reason };
       }
-      const db = await getDb();
-      const existing = await db.get('saves', slot);
-      if (existing) {
-        await rotateBackup(db, existing);
-      }
-      await db.put('saves', migrated.envelope, slot);
-      await db.put('meta', { key: 'schemaVersion', value: config.schemaVersion });
-      await db.put('meta', { key: 'lastSavedAt', value: migrated.envelope.savedAt });
-      return migrated.migratedFrom !== undefined
-        ? { status: 'ok', envelope: migrated.envelope, migratedFrom: migrated.migratedFrom }
-        : { status: 'ok', envelope: migrated.envelope };
+      return withDb(async (db) => {
+        const existing = await db.get('saves', slot);
+        if (existing) {
+          await rotateBackup(db, existing);
+        }
+        await db.put('saves', migrated.envelope, slot);
+        await db.put('meta', { key: 'schemaVersion', value: config.schemaVersion });
+        await db.put('meta', { key: 'lastSavedAt', value: migrated.envelope.savedAt });
+        return migrated.migratedFrom !== undefined
+          ? { status: 'ok', envelope: migrated.envelope, migratedFrom: migrated.migratedFrom }
+          : { status: 'ok', envelope: migrated.envelope };
+      });
     },
 
     async resetGameData() {
-      const db = await getDb();
-      const tx = db.transaction(['meta', 'saves', 'backups'], 'readwrite');
-      await tx.objectStore('meta').clear();
-      await tx.objectStore('saves').clear();
-      await tx.objectStore('backups').clear();
-      await tx.done;
+      return withDb(async (db) => {
+        const tx = db.transaction(['meta', 'saves', 'backups'], 'readwrite');
+        await tx.objectStore('meta').clear();
+        await tx.objectStore('saves').clear();
+        await tx.objectStore('backups').clear();
+        await tx.done;
+      });
     },
 
     close() {
+      if (activeOps > 0) {
+        closeRequested = true;
+        return;
+      }
       if (dbPromise) {
-        void dbPromise.then((db) => db.close());
+        const closing = dbPromise;
         dbPromise = null;
+        closeRequested = false;
+        void closing.then((db) => db.close());
       }
     },
   };
