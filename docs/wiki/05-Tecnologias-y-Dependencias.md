@@ -1,7 +1,7 @@
-# 05 — Tecnologías y Dependencias (Propuesta)
+# 05 — Tecnologías y Dependencias (Aprobado e Instalado)
 
 > **Entregable #4 (Selección tecnológica justificada)** del Prompt Maestro.
-> **Estado:** Todas las dependencias listadas están en estado **`Propuesta pendiente de autorización`**. No se ha creado `package.json` ni instalado ningún paquete en Fase 0.
+> **Estado:** **Aprobado e instalado en Fase 1** (`package.json` + `pnpm-lock.yaml`). Cero conflictos de peer dependencies.
 
 ---
 

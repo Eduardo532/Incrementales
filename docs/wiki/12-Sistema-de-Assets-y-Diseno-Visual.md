@@ -4,12 +4,15 @@
 
 ---
 
-## 1. Estado real y honesto de Figma MCP
+## 1. Estado real de Figma MCP
 
 Conforme a la Sección 8.4 del Prompt Maestro:
-- Se verificó mediante `whoami` que **sí existe acceso real y autenticado a Figma MCP** (`Eduardo Gomez`, planes con asiento `Full`, `code_layers_enabled: true`, `specs_enabled: true`).
-- **NO se ha creado todavía ningún archivo en Figma, ni wireframes, ni exportado ningún asset.** Todo el diseño actual reside en especificaciones escritas (briefs cromáticos, tipográficos y prompts) dentro de esta Wiki y los 10 GDDs.
-- Antes de ejecutar la primera llamada de creación en Figma (prevista para **Fase 2**), el propietario debe confirmar el equipo destino (`EDUARDO IGNACIO GOMEZ HAZELDINE's team`, `progra avanzada`, `UX2026` o `UX2026_2`).
+- Se verificó acceso real y autenticado a Figma MCP (`Eduardo Gomez`, planes con asiento `Full`, `code_layers_enabled: true`, `specs_enabled: true`).
+- **Archivo real creado en `EDUARDO IGNACIO GOMEZ HAZELDINE's team`:** [Incrementales — Design System & HUB](https://www.figma.com/design/VyZDimmwE2Flgi1VpkCuOr) (`fileKey: VyZDimmwE2Flgi1VpkCuOr`).
+  - Página `00 · Foundations`: colecciones de Variables (`Primitives`, `Hub Semantic`, `Spacing & Radii`) con aliases, scopes explícitos, `codeSyntax` WEB (`var(--hub-*)`) y estilos de texto (`Space Grotesk`, `Plus Jakarta Sans`, `JetBrains Mono`).
+  - Página `01 · Shared Components`: componentes reutilizables `Button`, `StatusBadge`, `GenreChip` y `GameCard`.
+  - Página `02 · HUB Desktop (1440)` y `03 · HUB Mobile (390)`: vistas completas compuestas con instancias y validadas mediante capturas reales post-ajuste.
+- Los 10 videojuegos aún no tienen archivos individuales en Figma; se crearán únicamente cuando se autorice cada título en Fases 4–5.
 
 ---
 

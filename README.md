@@ -2,8 +2,8 @@
 
 Plataforma web modular de videojuegos incrementales, roguelite, organización, logística, construcción y estrategia, diseñada como un **ecosistema unificado** donde cada título conserva identidad artística, estado, persistencia y progresión independientes sobre una infraestructura tecnológica compartida.
 
-> **Estado actual:** **Fase 0 — Auditoría, Planificación y Arquitectura (completada localmente).**
-> Aún no existe código de aplicación, `package.json` ni videojuegos implementados. El inicio de la Fase 1 (Infraestructura) y la implementación de cada título requieren autorización expresa del propietario.
+> **Estado actual:** **Fases 0, 1, 2 y 3 completadas** (Infraestructura, HUB `Game Vault`, Design System en Figma y Core Compartido verificados).
+> **Videojuegos implementados:** `0` de `10` (todos en estado `Planificado` hasta autorización expresa del propietario para iniciar la **Fase 4**).
 
 ## Documentación principal
 
@@ -33,9 +33,9 @@ Toda la documentación técnica, funcional y de diseño vive fuera de este READM
 
 ## Estado de integraciones externas
 
-- **GitHub Wiki remota (`Incrementales.wiki.git`):** Habilitada, pero **aún no actualizada**. Contiene solo el commit inicial por defecto (`0fbf9cc`). Las 20 páginas y 10 GDDs están preparados localmente en `docs/wiki/` a la espera de autorización para publicar.
-- **Figma MCP:** Conexión autenticada y verificada (`Eduardo Gomez`, planes con asiento `Full`, `code_layers_enabled: true`). **Aún no se han creado archivos ni exportado assets en Figma.**
+- **GitHub Wiki remota:** Publicada y sincronizada en [Incrementales Wiki](https://github.com/Eduardo532/Incrementales/wiki) desde `docs/wiki/`.
+- **Figma (`EDUARDO IGNACIO GOMEZ HAZELDINE's team`):** Design System y pantallas HUB Desktop/Mobile creados en [Incrementales — Design System & HUB](https://www.figma.com/design/VyZDimmwE2Flgi1VpkCuOr).
 
 ## Próximo paso
 
-Revisar los entregables de Fase 0 en [`docs/PROGRESS.md`](./docs/PROGRESS.md) y confirmar la autorización para: (1) aprobar el stack tecnológico propuesto, (2) realizar el commit inicial de Fase 0 y sincronizar la Wiki remota, y (3) comenzar la **Fase 1 — Infraestructura**.
+Consultar [`docs/PROGRESS.md`](./docs/PROGRESS.md) y elegir qué **primer videojuego** autorizar para iniciar la **Fase 4**.

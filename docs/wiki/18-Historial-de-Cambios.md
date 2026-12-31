@@ -4,7 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ---
 
-## [Sin liberar — Fase 0: Auditoría, Planificación y Arquitectura]
+## [0.1.0] — 2026-12-31 (Fases 1, 2 y 3: Infraestructura, HUB, Figma y Core)
+
+### Añadido
+- **Fase 1 — Infraestructura:** `package.json`, `pnpm-lock.yaml`, `tsconfig.json` estricto, `vite.config.ts` con `manualChunks` (`react-vendor`, `radix-vendor`, `bignum-vendor`), `eslint.config.js` con fronteras de aislamiento entre `core`, `shared`, `hub` y `games`, `.prettierrc`, `vitest.config.ts`, `playwright.config.ts` (6 viewports), `.github/workflows/ci.yml` y plantilla `src/games/_template/`.
+- **Fase 2 — Figma + HUB (`Incrementales — Game Vault`):**
+  - Archivo real de Figma en `EDUARDO IGNACIO GOMEZ HAZELDINE's team`: [Incrementales — Design System & HUB](https://www.figma.com/design/VyZDimmwE2Flgi1VpkCuOr) con variables semánticas, componentes reutilizables y pantallas Desktop/Mobile validadas visualmente.
+  - HUB completo con las 14 funcionalidades de la Sección 4.1, 10 portadas SVG 16:10 a medida (`GameCoverArt`), estados diferenciados sin botones falsos, `/stats` honesto, `/settings` con Web Audio API y exportación, `GameShellFrame` con `flushSave()`/`dispose()` y navegación inferior móvil.
+- **Fase 3 — Core Compartido y `src/shared/`:** `contracts`, `math` (`BigNum` aislado + `formatters`), `time`, `resources`, `incremental`, `progression`, `roguelite`, `inventory`, `events`, `persistence` (`IndexedDB` independiente por juego `inc_game_<slug>`, checksum FNV-1a, 3 backups rotativos, migraciones y recuperación automática), `achievements`, `stats`, `audio`, `notifications`, `i18n/es`, `debug`, y componentes Radix UI accesibles.
+- **Verificación:** `typecheck` OK, `lint` OK, `format:check` OK, **23/23 tests Vitest** (`fake-indexeddb`, fronteras estáticas, integración HUB), **6/6 viewports E2E Playwright** y bundle inicial **`146.1 KB` JS gzipped** (`6.5 KB` CSS, sin `break_eternity.js` en el HUB).
+- **Publicación:** Commit inicial en `main` y sincronización real en `Eduardo532/Incrementales.wiki.git`.
+
+## [Fase 0] — 2026-12-31 (Auditoría, Planificación y Arquitectura)
 
 ### Añadido
 - Auditoría completa del repositorio `Eduardo532/Incrementales`, GitHub Wiki, entorno local y verificación real de Figma MCP (`docs/audit/00-Auditoria-Repositorio.md`), incluyendo la matriz de 14 riesgos técnicos y de diseño (`R-01`–`R-14`).

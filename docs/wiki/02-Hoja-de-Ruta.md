@@ -9,10 +9,10 @@
 
 ```mermaid
 flowchart LR
-    F0["Fase 0: Auditoría y Arquitectura (Completa)"] --> F1["Fase 1: Infraestructura (M)"]
-    F1 --> F2["Fase 2: HUB Principal (L)"]
-    F1 --> F3["Fase 3: Core Compartido (XL)"]
-    F2 --> F4["Fase 4: Primer Videojuego (XL)"]
+    F0["Fase 0: Auditoría (Completa)"] --> F1["Fase 1: Infraestructura (Completa)"]
+    F1 --> F2["Fase 2: HUB + Figma (Completa)"]
+    F1 --> F3["Fase 3: Core Compartido (Completa)"]
+    F2 --> F4["Fase 4: Primer Videojuego (Por autorizar)"]
     F3 --> F4
     F4 --> F5["Fase 5: Expansión progresiva (XL × N)"]
     F5 --> F6["Fase 6: Consolidación y Despliegue (L)"]

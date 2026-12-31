@@ -1,6 +1,6 @@
 # 15 — Guía de Instalación
 
-> **Aviso de estado (Fase 0):** Todavía **no** existe `package.json`, código de aplicación ni dependencias instaladas. Los comandos de instalación y ejecución de esta guía corresponden a la **configuración prevista a partir de la Fase 1**, una vez autorizada por el propietario.
+> **Estado actual:** La infraestructura base (**Fase 1**), el HUB (**Fase 2**) y el Core compartido (**Fase 3**) ya están configurados e instalados con `pnpm@12.21.0`. Todos los scripts descritos abajo están operativos.
 
 ---
 
