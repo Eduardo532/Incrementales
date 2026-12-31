@@ -1,44 +1,325 @@
 [data-game-theme='infinite-foundry'] {
-  --if-bg: #14161a;
-  --if-surface: #1f242c;
-  --if-elevated: #2a313c;
-  --if-border: rgba(242, 244, 247, 0.1);
+  --if-bg: #101216;
+  --if-surface: #181c23;
+  --if-surface-2: #1f252e;
+  --if-elevated: #28303b;
+  --if-border: rgba(214, 224, 238, 0.14);
+  --if-border-strong: rgba(214, 224, 238, 0.28);
   --if-accent: #ff6b1a;
-  --if-accent-soft: rgba(255, 107, 26, 0.16);
+  --if-accent-hot: #ff944d;
+  --if-accent-soft: rgba(255, 107, 26, 0.15);
   --if-coolant: #38bdf8;
-  --if-coolant-soft: rgba(56, 189, 248, 0.15);
+  --if-coolant-soft: rgba(56, 189, 248, 0.14);
+  --if-amber: #e8a849;
   --if-ok: #22c55e;
   --if-warn: #facc15;
   --if-danger: #ef4444;
   --if-text: #f2f4f7;
-  --if-text-muted: #a7b0bf;
+  --if-text-muted: #a3aebf;
   --if-font-display: 'Barlow Condensed', 'Space Grotesk', system-ui, sans-serif;
   background-color: var(--if-bg);
   color: var(--if-text);
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
-[data-game-theme='infinite-foundry'] .if-display {
-  font-family: var(--if-font-display);
-  letter-spacing: 0.02em;
+/* Chasis global de acero cepillado */
+[data-game-theme='infinite-foundry'] .if-foundry-shell {
+  background-color: var(--if-bg);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.012) 0px,
+      rgba(255, 255, 255, 0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 107, 26, 0.08), transparent 70%),
+    linear-gradient(180deg, #13161b 0%, #0e1014 100%);
 }
 
+/* Rejilla técnica de plano industrial */
+[data-game-theme='infinite-foundry'] .if-blueprint-grid {
+  background-color: #11151b;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+    linear-gradient(rgba(214, 224, 238, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(214, 224, 238, 0.04) 1px, transparent 1px);
+  background-size:
+    96px 96px,
+    96px 96px,
+    24px 24px,
+    24px 24px;
+  background-position: -1px -1px;
+}
+
+[data-game-theme='infinite-foundry'] .if-display {
+  font-family: var(--if-font-display);
+  letter-spacing: 0.03em;
+}
+
+/* Placas metálicas biseladas con resaltado interno y remaches discretos */
+[data-game-theme='infinite-foundry'] .if-plate {
+  position: relative;
+  background: linear-gradient(180deg, #1d222b 0%, #151920 100%);
+  border: 1px solid var(--if-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45);
+  clip-path: polygon(
+    0 10px,
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0 calc(100% - 10px)
+  );
+}
+
+[data-game-theme='infinite-foundry'] .if-plate-sm {
+  position: relative;
+  background: linear-gradient(180deg, #1a1f27 0%, #14181e 100%);
+  border: 1px solid var(--if-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+  clip-path: polygon(
+    0 6px,
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px)
+  );
+}
+
+[data-game-theme='infinite-foundry'] .if-recess {
+  background: #0c0e12;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+/* Remaches de esquina en placas mayores */
+[data-game-theme='infinite-foundry'] .if-rivets::before,
+[data-game-theme='infinite-foundry'] .if-rivets::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  height: 3px;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(214, 224, 238, 0.32) 1.2px, transparent 1.6px),
+    radial-gradient(circle, rgba(214, 224, 238, 0.32) 1.2px, transparent 1.6px);
+  background-size: 3px 3px;
+  background-repeat: no-repeat;
+  background-position:
+    left center,
+    right center;
+}
+
+[data-game-theme='infinite-foundry'] .if-rivets::before {
+  top: 7px;
+}
+
+[data-game-theme='infinite-foundry'] .if-rivets::after {
+  bottom: 7px;
+}
+
+/* Actuador mecánico forjado principal */
+[data-game-theme='infinite-foundry'] .if-actuator {
+  background: linear-gradient(180deg, #ff7e2e 0%, #f05a0c 100%);
+  color: #101216;
+  border: 1px solid #ffaa6b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 220, 0.45),
+    0 3px 0 #7c2a03,
+    0 6px 14px rgba(0, 0, 0, 0.45);
+  clip-path: polygon(
+    0 6px,
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px)
+  );
+  transition:
+    transform 80ms ease,
+    filter 120ms ease,
+    box-shadow 80ms ease;
+}
+
+[data-game-theme='infinite-foundry'] .if-actuator:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+[data-game-theme='infinite-foundry'] .if-actuator:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 220, 0.35),
+    0 1px 0 #7c2a03;
+}
+
+[data-game-theme='infinite-foundry'] .if-actuator:disabled {
+  background: #20252e;
+  color: #7c8799;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Botón secundario metálico */
+[data-game-theme='infinite-foundry'] .if-switch {
+  background: linear-gradient(180deg, #252c36 0%, #1b2028 100%);
+  border: 1px solid var(--if-border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 2px 0 rgba(0, 0, 0, 0.55);
+  transition:
+    border-color 120ms ease,
+    background 120ms ease,
+    transform 80ms ease;
+}
+
+[data-game-theme='infinite-foundry'] .if-switch:hover:not(:disabled) {
+  border-color: var(--if-accent);
+}
+
+[data-game-theme='infinite-foundry'] .if-switch:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* LEDs de hardware */
+[data-game-theme='infinite-foundry'] .if-led {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+[data-game-theme='infinite-foundry'] .if-led-ok {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+}
+
+[data-game-theme='infinite-foundry'] .if-led-warn {
+  background: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.75);
+}
+
+[data-game-theme='infinite-foundry'] .if-led-danger {
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+}
+
+[data-game-theme='infinite-foundry'] .if-led-idle {
+  background: #515c6e;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+
+/* Franjas de advertencia WCAG no solo dependientes de color */
 [data-game-theme='infinite-foundry'] .if-hazard-stripe {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(250, 204, 21, 0.18),
-    rgba(250, 204, 21, 0.18) 8px,
-    transparent 8px,
-    transparent 16px
+    rgba(250, 204, 21, 0.16),
+    rgba(250, 204, 21, 0.16) 7px,
+    transparent 7px,
+    transparent 14px
   );
 }
 
 [data-game-theme='infinite-foundry'] .if-danger-stripe {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(239, 68, 68, 0.22),
-    rgba(239, 68, 68, 0.22) 8px,
-    transparent 8px,
-    transparent 16px
+    rgba(239, 68, 68, 0.2),
+    rgba(239, 68, 68, 0.2) 7px,
+    transparent 7px,
+    transparent 14px
   );
+}
+
+/* Animaciones controladas por prefers-reduced-motion */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes if-flow {
+    from {
+      stroke-dashoffset: 24;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes if-piston-strike {
+    0% {
+      transform: translateY(0);
+    }
+    28% {
+      transform: translateY(20px);
+    }
+    60% {
+      transform: translateY(2px);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes if-ember-pulse {
+    0%,
+    100% {
+      opacity: 0.72;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes if-spark-burst {
+    0% {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(var(--sx, 14px), var(--sy, -18px)) scale(0.2);
+    }
+  }
+
+  [data-game-theme='infinite-foundry'] .if-conduit-flow {
+    stroke-dasharray: 8 6;
+    animation: if-flow 1.2s linear infinite;
+  }
+
+  [data-game-theme='infinite-foundry'] .if-conduit-slow {
+    stroke-dasharray: 5 7;
+    animation: if-flow 2.8s linear infinite;
+  }
+
+  [data-game-theme='infinite-foundry'] .if-piston-anim {
+    animation: if-piston-strike 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [data-game-theme='infinite-foundry'] .if-ember-glow {
+    animation: if-ember-pulse 3.2s ease-in-out infinite;
+  }
+
+  [data-game-theme='infinite-foundry'] .if-spark {
+    animation: if-spark-burst 420ms ease-out forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-game-theme='infinite-foundry'] .if-conduit-flow,
+  [data-game-theme='infinite-foundry'] .if-conduit-slow,
+  [data-game-theme='infinite-foundry'] .if-piston-anim,
+  [data-game-theme='infinite-foundry'] .if-ember-glow,
+  [data-game-theme='infinite-foundry'] .if-spark {
+    animation: none !important;
+  }
 }

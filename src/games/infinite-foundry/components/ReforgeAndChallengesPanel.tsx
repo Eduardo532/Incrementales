@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BigNum } from '../../../core/math/bigNum';
+import { ControlGlyph, ResourceGlyph } from '../assets/FoundryIcons';
 import {
   FOUNDRY_CHALLENGES,
   REFORGE_PHILOSOPHIES,
@@ -28,18 +29,31 @@ export function ReforgeAndChallengesPanel({
 
   return (
     <div className="space-y-5">
-      {/* Reforja */}
-      <section className="rounded-lg border border-[#E8A849]/40 bg-[#E8A849]/10 p-3.5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="if-display text-lg font-bold">REFORJA (PRESTIGIO)</h2>
-          <span className="font-mono text-xs font-bold text-[#E8A849]">
-            ND: {Math.floor(cores.toNumber())}
+      {/* Crisol de Reforja (Prestigio) */}
+      <section className="if-plate if-rivets space-y-3 border-[#E8A849]/45 p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="if-recess flex h-9 w-9 items-center justify-center text-[#E8A849]">
+              <ControlGlyph kind="core" className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="font-mono text-[9px] tracking-[0.18em] text-[#E8A849]">
+                PROTOCOLO DE PRESTIGIO
+              </p>
+              <h2 className="if-display text-xl font-bold leading-none">REFORJA DE PLANTA</h2>
+            </div>
+          </div>
+          <span className="if-recess inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-xs font-bold text-[#E8A849]">
+            <ResourceGlyph id="designCores" className="h-3.5 w-3.5" />
+            {Math.floor(cores.toNumber())} ND
           </span>
         </div>
-        <p className="text-xs text-[var(--if-text-muted)]">
-          Reinicia máquinas, almacenes e I+D de la ronda a cambio de Núcleos de Diseño permanentes y
-          la oportunidad de cambiar filosofía industrial.
+
+        <p className="text-[11px] leading-snug text-[var(--if-text-muted)]">
+          Funde la planta actual para extraer Núcleos de Diseño permanentes y reconfigurar la
+          filosofía de ingeniería.
         </p>
+
         <div className="space-y-1.5">
           {REFORGE_PHILOSOPHIES.map((p) => (
             <button
@@ -47,33 +61,40 @@ export function ReforgeAndChallengesPanel({
               type="button"
               aria-pressed={selectedPhil === p.id}
               onClick={() => setSelectedPhil(p.id)}
-              className={`w-full rounded-md border p-2.5 text-left cursor-pointer ${
-                selectedPhil === p.id
-                  ? 'border-[#E8A849] bg-[#E8A849]/15'
-                  : 'border-[var(--if-border)] bg-[var(--if-surface)]'
+              className={`if-plate-sm w-full p-2.5 text-left cursor-pointer transition-colors ${
+                selectedPhil === p.id ? 'border-[#E8A849]' : ''
               }`}
             >
-              <p className="text-xs font-bold text-[var(--if-text)]">{p.name}</p>
-              <p className="text-[11px] text-[#4ADE80]">{p.bonusLabel}</p>
-              <p className="text-[10px] text-[#FCA5A5]">{p.tradeoffLabel}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[var(--if-text)]">{p.name}</p>
+                <span
+                  className={`if-led ${selectedPhil === p.id ? 'if-led-warn' : 'if-led-idle'}`}
+                  aria-hidden="true"
+                />
+              </div>
+              <p className="mt-0.5 font-mono text-[10px] text-[#4ADE80]">{p.bonusLabel}</p>
+              <p className="font-mono text-[10px] text-[#FCA5A5]">{p.tradeoffLabel}</p>
             </button>
           ))}
         </div>
+
         <button
           type="button"
           disabled={gain <= 0}
           onClick={() => onReforge(selectedPhil)}
-          className="min-h-[42px] w-full rounded-md bg-[#E8A849] px-3 text-xs font-bold text-[#14161A] disabled:bg-[var(--if-elevated)] disabled:text-[var(--if-text-muted)] cursor-pointer"
+          className="if-actuator min-h-[44px] w-full px-3 text-xs font-bold tracking-wide disabled:cursor-not-allowed cursor-pointer"
         >
           {gain > 0 ? `Ejecutar Reforja (+${gain} ND)` : 'Avanza a Etapa 2 / más I+D para Reforjar'}
         </button>
       </section>
 
-      {/* Mejoras permanentes de Reforja */}
+      {/* Planos permanentes */}
       <section className="space-y-2">
-        <h2 className="if-display text-lg font-bold">
-          MEJORAS PERMANENTES ({state.unlockedReforgeUpgrades.length}/18)
-        </h2>
+        <div className="flex items-center justify-between border-b border-[var(--if-border)] pb-1">
+          <h2 className="if-display text-lg font-bold tracking-wider">
+            PLANOS PERMANENTES ({state.unlockedReforgeUpgrades.length}/18)
+          </h2>
+        </div>
         <ul className="space-y-1.5">
           {REFORGE_UPGRADES.map((u) => {
             const owned = state.unlockedReforgeUpgrades.includes(u.id);
@@ -81,25 +102,31 @@ export function ReforgeAndChallengesPanel({
             return (
               <li
                 key={u.id}
-                className="flex items-start justify-between gap-2 rounded-md border border-[var(--if-border)] bg-[var(--if-surface)] p-2.5"
+                className={`if-plate-sm flex items-start justify-between gap-2 p-2.5 ${
+                  owned ? 'border-[#22C55E]/45' : ''
+                }`}
               >
-                <div>
-                  <p className="text-xs font-semibold text-[var(--if-text)]">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[var(--if-text)]">
                     {u.name}{' '}
                     <span className="font-mono text-[10px] text-[var(--if-text-muted)]">
                       T{u.tier}
                     </span>
                   </p>
-                  <p className="text-[11px] text-[var(--if-text-muted)]">{u.description}</p>
+                  <p className="text-[11px] leading-snug text-[var(--if-text-muted)]">
+                    {u.description}
+                  </p>
                 </div>
                 {owned ? (
-                  <span className="font-mono text-[10px] font-bold text-[#4ADE80]">HECHO</span>
+                  <span className="if-recess shrink-0 px-2 py-1 font-mono text-[9px] font-bold text-[#4ADE80]">
+                    HECHO
+                  </span>
                 ) : (
                   <button
                     type="button"
                     disabled={!affordable}
                     onClick={() => onBuyUpgrade(u.id)}
-                    className="min-h-[34px] shrink-0 rounded bg-[#E8A849] px-2 font-mono text-[10px] font-bold text-[#14161A] disabled:bg-[var(--if-elevated)] disabled:text-[var(--if-text-muted)] cursor-pointer"
+                    className="if-switch min-h-[36px] shrink-0 px-2.5 font-mono text-[10px] font-bold text-[#E8A849] disabled:opacity-40 cursor-pointer"
                   >
                     {u.cost} ND
                   </button>
@@ -110,19 +137,19 @@ export function ReforgeAndChallengesPanel({
         </ul>
       </section>
 
-      {/* Desafíos estructurales */}
+      {/* Protocolos de desafío estructural */}
       <section className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="if-display text-lg font-bold">
+        <div className="flex items-center justify-between border-b border-[var(--if-border)] pb-1">
+          <h2 className="if-display text-lg font-bold tracking-wider">
             DESAFÍOS ({state.completedChallenges.length}/9)
           </h2>
           {state.activeChallengeId ? (
             <button
               type="button"
               onClick={onQuitChallenge}
-              className="rounded border border-[#EF4444]/40 px-2 py-1 text-[10px] font-semibold text-[#FCA5A5] cursor-pointer"
+              className="if-switch px-2 py-1 font-mono text-[10px] font-bold text-[#FCA5A5] cursor-pointer"
             >
-              Abandonar activo
+              Abandonar
             </button>
           ) : null}
         </div>
@@ -133,21 +160,23 @@ export function ReforgeAndChallengesPanel({
             return (
               <li
                 key={c.id}
-                className={`rounded-md border p-2.5 space-y-1 ${
+                className={`if-plate-sm space-y-1 p-2.5 ${
                   active
-                    ? 'border-[var(--if-accent)] bg-[var(--if-accent-soft)]'
+                    ? 'if-hazard-stripe border-[var(--if-accent)]'
                     : done
-                      ? 'border-[#22C55E]/35 bg-[#22C55E]/10'
-                      : 'border-[var(--if-border)] bg-[var(--if-surface)]'
+                      ? 'border-[#22C55E]/40'
+                      : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-bold text-[var(--if-text)]">
                       {c.name} · Meta E{c.goalStage}
                     </p>
-                    <p className="text-[11px] text-[var(--if-text-muted)]">{c.ruleSummary}</p>
-                    <p className="font-mono text-[10px] text-[#4ADE80]">
+                    <p className="text-[11px] leading-snug text-[var(--if-text-muted)]">
+                      {c.ruleSummary}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[10px] text-[#4ADE80]">
                       Bono: {c.rewardLabel} (+{c.rewardCores} ND)
                     </p>
                   </div>
@@ -155,9 +184,9 @@ export function ReforgeAndChallengesPanel({
                     type="button"
                     disabled={active}
                     onClick={() => onStartChallenge(c.id)}
-                    className="min-h-[34px] shrink-0 rounded bg-[var(--if-elevated)] px-2.5 text-[10px] font-bold text-[var(--if-text)] border border-[var(--if-border)] hover:border-[var(--if-accent)] cursor-pointer disabled:opacity-50"
+                    className="if-switch min-h-[36px] shrink-0 px-2.5 font-mono text-[10px] font-bold text-[var(--if-text)] disabled:opacity-50 cursor-pointer"
                   >
-                    {active ? 'En curso' : done ? 'Rejugar' : 'Iniciar'}
+                    {active ? 'Activo' : done ? 'Rejugar' : 'Iniciar'}
                   </button>
                 </div>
               </li>

@@ -96,7 +96,7 @@ export function InfiniteFoundryApp({
   }
 
   return (
-    <div className="flex min-h-[75vh] flex-col">
+    <div className="if-foundry-shell flex min-h-[75vh] flex-col">
       <TelemetryHeader
         state={gameState}
         evaluation={evaluation}
@@ -106,12 +106,12 @@ export function InfiniteFoundryApp({
       />
 
       {recoveryNotice ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-2 text-xs text-[#FDE047]">
+        <div className="if-hazard-stripe flex flex-wrap items-center justify-between gap-2 border-b border-[#FACC15]/50 px-4 py-2 text-xs text-[#FDE047]">
           <span>{recoveryNotice}</span>
           <button
             type="button"
             onClick={actions.dismissRecoveryNotice}
-            className="font-semibold underline cursor-pointer"
+            className="font-mono font-bold underline cursor-pointer"
           >
             Entendido
           </button>
@@ -119,13 +119,13 @@ export function InfiniteFoundryApp({
       ) : null}
 
       {saveError ? (
-        <div className="border-b border-[#EF4444]/50 bg-[#EF4444]/15 px-4 py-2 text-xs text-[#FCA5A5]">
+        <div className="if-danger-stripe border-b border-[#EF4444]/60 px-4 py-2 font-mono text-xs text-[#FCA5A5]">
           Error de guardado local: {saveError}
         </div>
       ) : null}
 
       {offlineReport ? (
-        <div className="border-b border-[#38BDF8]/40 bg-[#38BDF8]/12 px-4 py-3 text-xs">
+        <div className="border-b border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold text-[#7DD3FC]">
               Progreso pasivo calculado ({formatDuration(offlineReport.elapsedSeconds)} offline
@@ -134,7 +134,7 @@ export function InfiniteFoundryApp({
             <button
               type="button"
               onClick={actions.dismissOfflineReport}
-              className="rounded border border-[#38BDF8]/40 px-2.5 py-1 font-semibold text-[#7DD3FC] cursor-pointer"
+              className="if-switch px-3 py-1 font-mono text-[10px] font-bold text-[#7DD3FC] cursor-pointer"
             >
               Cerrar
             </button>
@@ -148,19 +148,19 @@ export function InfiniteFoundryApp({
         </div>
       ) : null}
 
-      {/* Navegación móvil táctil (<lg) */}
+      {/* Navegación móvil táctil (<lg) con tap target >=44px */}
       <nav
         aria-label="Secciones de Infinite Foundry"
-        className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-[var(--if-border)] bg-[var(--if-surface)] px-3 py-2 lg:hidden"
+        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-[var(--if-border-strong)] bg-[#111419] px-3 py-2 lg:hidden"
       >
         {(
           [
             ['plant', 'Planta'],
-            ['resources', 'Recursos'],
+            ['resources', 'Tolvas'],
             ['tech', 'I+D'],
-            ['auto', 'Auto/Helios'],
+            ['auto', 'PLC/Helios'],
             ['reforge', 'Reforja'],
-            ['more', 'Logros/Datos'],
+            ['more', 'Logros'],
           ] as Array<[MobileTab, string]>
         ).map(([id, label]) => (
           <button
@@ -168,10 +168,10 @@ export function InfiniteFoundryApp({
             type="button"
             aria-pressed={mobileTab === id}
             onClick={() => setMobileTab(id)}
-            className={`min-h-[40px] shrink-0 rounded-md px-3 text-xs font-semibold cursor-pointer ${
+            className={`min-h-[44px] shrink-0 border px-3 font-mono text-[11px] font-bold uppercase cursor-pointer ${
               mobileTab === id
-                ? 'bg-[var(--if-accent)] text-[#14161A]'
-                : 'bg-[var(--if-elevated)] text-[var(--if-text-muted)]'
+                ? 'border-[#ffaa6b] bg-[var(--if-accent)] text-[#101216]'
+                : 'border-[var(--if-border)] bg-[var(--if-surface)] text-[var(--if-text-muted)]'
             }`}
           >
             {label}
@@ -180,7 +180,7 @@ export function InfiniteFoundryApp({
       </nav>
 
       {/* Layout Desktop 3 columnas / Móvil 1 pestaña */}
-      <div className="grid flex-1 grid-cols-1 gap-5 p-4 lg:grid-cols-[240px_1fr_340px]">
+      <div className="grid flex-1 grid-cols-1 gap-5 p-4 lg:grid-cols-[264px_1fr_360px]">
         <div className={mobileTab === 'resources' ? 'block lg:block' : 'hidden lg:block'}>
           <ResourceSidebar state={gameState} evaluation={evaluation} notation={notation} />
         </div>
@@ -209,13 +209,13 @@ export function InfiniteFoundryApp({
               : 'hidden lg:block'
           }
         >
-          <div className="hidden grid-cols-4 gap-1 rounded-md border border-[var(--if-border)] bg-[var(--if-surface)] p-1 lg:grid mb-4">
+          <div className="if-recess mb-4 hidden grid-cols-4 gap-1 p-1 lg:grid">
             {(
               [
                 ['tech', 'I+D'],
-                ['auto', 'Auto'],
+                ['auto', 'PLC'],
                 ['reforge', 'Reforja'],
-                ['more', 'Más'],
+                ['more', 'Datos'],
               ] as Array<[RightTab, string]>
             ).map(([id, label]) => (
               <button
@@ -223,7 +223,7 @@ export function InfiniteFoundryApp({
                 type="button"
                 aria-pressed={rightTab === id}
                 onClick={() => setRightTab(id)}
-                className={`min-h-[36px] rounded text-xs font-semibold cursor-pointer ${
+                className={`min-h-[38px] font-mono text-[10px] font-bold uppercase cursor-pointer transition-colors ${
                   rightTab === id
                     ? 'bg-[var(--if-coolant)] text-[#06090F]'
                     : 'text-[var(--if-text-muted)] hover:text-[var(--if-text)]'
